@@ -21146,7 +21146,7 @@ var StdioServerTransport = class {
 };
 
 // src/api.ts
-var DEFAULT_BASE_URL = "https://payments.clocknext.com";
+var DEFAULT_BASE_URL = "https://billing.clocknext.com";
 var DEFAULT_TIMEOUT_MS = 1e4;
 var MAX_ATTEMPTS = 5;
 var BASE_DELAY_MS = 200;
@@ -22105,7 +22105,7 @@ function registerCatalogueTools(server, cnk) {
         "- Set useWalletForArrear:true to pay metered (ARREAR) usage from the plan's prepaid WALLET as it happens (one invoice/cycle, wallet may go negative) instead of a separate cycle-end arrear invoice. Requires >=1 ARREAR credit/outcome/unit/composite AND an ADVANCE WALLET component, or the backend rejects it (400).",
         "- FREE plans must be ADVANCE-only with no FLAT component, and never roll over.",
         "- A plan name already in use is refused (409). The currency is the workspace's primary currency (Settings \u2192 Organization \u2192 Currencies); it can't be chosen here.",
-        "- Creates a real, sellable plan \u2014 get pricing right first. Prefer the plan builder in the Clocknext product (https://payments.clocknext.com/plans); this is the fallback."
+        "- Creates a real, sellable plan \u2014 get pricing right first. Prefer the plan builder in the Clocknext product (https://billing.clocknext.com/plans); this is the fallback."
       ].join("\n"),
       update: [
         "Update a plan by id.",
@@ -22151,7 +22151,7 @@ function registerCatalogueTools(server, cnk) {
         "- Price is model-grounded: give the `models` mixer + `marginPercent`. The mixer is saved as the credit's model bundle and the server works out the base price and price-per-credit from the models' live prices. Never hand-typed.",
         "- Each mixer line's input/output/cache/cacheWrite shares must total 100; cacheWritePct only on a model with a cache-write price.",
         "- Enable the models you price against first (clocknext_add_model / _list_models).",
-        "- Prefer the credits builder in the Clocknext product (https://payments.clocknext.com/credits) \u2014 its live preview shows the price as you build it. This tool saves the same per-model mix, so the credit opens with its calculator filled in.",
+        "- Prefer the credits builder in the Clocknext product (https://billing.clocknext.com/credits) \u2014 its live preview shows the price as you build it. This tool saves the same per-model mix, so the credit opens with its calculator filled in.",
         "- A plan grants the credit via a CREDIT component referencing its id. A name or agentKey already in use is refused (409)."
       ].join("\n"),
       update: [
@@ -22195,7 +22195,7 @@ function registerCatalogueTools(server, cnk) {
         "- TWO kinds of agent key, both required and both unique org-wide, in separate namespaces: the outcome's own top-level `agentKey` (its identity), and each step's `agentKey` (what usage is reported against). Never reuse one as the other.",
         "- Price is model-grounded: each step's mixer is saved as its model bundle; the server works out each step's base cost from live model prices, sums them, then applies `marginPercent`. Never hand-typed.",
         "- Every step is an LLM step. A fixed-cost / non-LLM event (an upload, an export) is a UNIT, not an outcome step.",
-        "- Prefer the outcomes builder in the Clocknext product (https://payments.clocknext.com/outcomes); this is the fallback.",
+        "- Prefer the outcomes builder in the Clocknext product (https://billing.clocknext.com/outcomes); this is the fallback.",
         "- A plan grants it via an OUTCOME component referencing its id."
       ].join("\n"),
       update: [
@@ -22237,7 +22237,7 @@ function registerCatalogueTools(server, cnk) {
         "- Price it FLAT (single `flatPrice` per event, default 0) or tiered (pricingType SLAB or VOLUME with `tiers` \u2014 limits rising, and the last tier upTo:null).",
         "- Only a FLAT unit can go inside a composite.",
         "- Reported against a stable `agentKey`, matched exactly (case included) \u2014 its durable identity, unique org-wide (409 if taken).",
-        "- Prefer the units builder in the Clocknext product (https://payments.clocknext.com/units); this is the fallback.",
+        "- Prefer the units builder in the Clocknext product (https://billing.clocknext.com/units); this is the fallback.",
         "- A plan meters it via a UNIT component referencing its id."
       ].join("\n"),
       update: [
