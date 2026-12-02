@@ -29,7 +29,15 @@ event (an upload, an export), that's a [unit](unit.md) — **not** an outcome st
 > `agentKey` fails with a `400 ValidationError`.
 
 Each step is priced from its own mixer (same mechanics as a [credit](credit.md)); the tool sums
-the step base prices and applies the margin. A step that prices to **$0 is rejected** — give it
+the step base prices and applies the margin.
+
+**Bundle tools.** A step's mixer line may add `tools` (tool key → average quantity per response,
+0 to 1,000,000,000), as on a credit. The step's base price then includes Σ average × the model's
+tool price. A key the model has no price for (a typo, or any key on a Manual-priced model) is a
+400 and nothing is saved. A step's `models` sent on update is its complete new mixer: lines
+without `tools` remove them. `clocknext_get_outcome` shows a line's `tools` only when it has
+tools.
+ A step that prices to **$0 is rejected** — give it
 real token usage, or model it as a [unit](unit.md) if it's a fixed-cost, non-LLM event.
 
 ## Pricing mechanics (verified)

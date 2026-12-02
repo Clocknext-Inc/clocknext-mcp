@@ -31,6 +31,15 @@ a price. The money draw-down is cost-based (below).
 **Update is partial** (`clocknext_update_credit`): pass the id plus only the fields to change.
 Send `models` to re-price; leave it out to keep the current base price.
 
+**Bundle tools.** A mixer line may add `tools`: the provider tools one LLM call uses on that model,
+on average (tool key → average quantity per response, 0 to 1,000,000,000, decimals allowed; e.g.
+`{ web_search: 2 }`). The base price then includes Σ average × the model's tool price: `gpt-5.4`
+with 1M input tokens at $2.50/M and `web_search: 2` at $0.01 → `basePrice` 2.52. A key the model
+has no price for (a typo such as `websearch`, or any key on a Manual-priced model) is a 400
+(`The model "GPT-5.4" has no price for the tool "websearch". Remove the tool from the pricing.`)
+and nothing is saved. `models` sent is the complete new mixer, so re-pricing with lines that have
+no `tools` removes them; `clocknext_get_credit` shows a line's `tools` only when it has tools.
+
 ## Pricing mechanics (verified against the billing engine)
 
 **Base price** = the whole mixer's real provider cost, in USD (no margin):
@@ -38,7 +47,8 @@ Send `models` to re-price; leave it out to keep the current base price.
     basePrice = Σ  (avgTokens·inputPct%·inputPrice + avgTokens·outputPct%·outputPrice
                   + avgTokens·cachePct%·cachePrice + avgTokens·cacheWritePct%·cacheWritePrice) / 1e6
 
-(prices are USD per 1,000,000 tokens). Then:
+(prices are USD per 1,000,000 tokens), plus Σ tools average × tool price for a line with `tools`.
+Then:
 
     pricePerCredit = basePrice × (1 + marginPercent/100)
 
