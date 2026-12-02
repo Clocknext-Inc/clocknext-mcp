@@ -11,13 +11,21 @@ wallet-funded metering (below).
 
 ## How a wallet signal debits (verified)
 ```ts
-signals.wallet({ customerId, model, tokens: { input, output, cache } })  // SDK
-// or POST /api/v1/signal/wallet  { customerId, usage: { model, inputTokens, outputTokens, cacheTokens } }  (REST)
+signals.wallet({ customerId, model, tokens: { input, output, cache }, tools })  // SDK; tools optional
+// or POST /api/v1/signal/wallet  { customerId, usage: { model, inputTokens, outputTokens, cacheTokens, tools } }  (REST)
 ```
-    walletDebit = providedCost = (inputTokens·inputPrice + outputTokens·outputPrice + cacheTokens·cachePrice) / 1e6
+    walletDebit = providedCost = (inputTokens·inputPrice + outputTokens·outputPrice + cacheTokens·cachePrice) / 1e6 + toolCost
 
 No `agentKey` (it's not a named entitlement), no margin. Example: input 1,000 + output 500 tokens
 at input `$3`/M, output `$15`/M → `(1,000·3 + 500·15)/1e6 = $0.0105` off the balance.
+
+**Provider tools (`usage.tools`).** When the call used provider tools (OpenAI web search, file
+search, containers…), send them as `tools: { "<key>": quantity }` (SDK) / `usage.tools` (REST).
+Each key costs quantity × the model's tool price (USD per 1 unit), added to `providedCost`, so
+it comes off the wallet too. Only models with an **Automatic** price have tool prices (OpenAI
+only, today); a Manual-priced model has none. A key the model has no price for holds the
+**whole signal** `PENDING` (`TOOL_NOT_PRICED`), tokens included, and nothing is charged until it
+is retried. Keys, units and prices: the help docs' quickstart, "Tools a call used".
 
 The balance (`walletBalanceUsd`) is a stored running total, updated atomically per call, and
 **may go negative** — see below.

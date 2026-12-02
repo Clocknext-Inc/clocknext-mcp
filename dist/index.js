@@ -22469,7 +22469,7 @@ var condition = external_exports.object({
       "modelName \u2014 the model; `value` is an enabled model id from clocknext_list_models (e.g. 'gpt-4o'), never a display name.",
       "status \u2014 SUCCESS, FAILURE or PENDING.",
       "inputTokens / outputTokens / cacheTokens / totalTokens \u2014 numbers.",
-      "providedCost \u2014 what the call cost at the provider, in USD.",
+      "providedCost \u2014 what the call cost at the provider, in USD, tool cost (the signal's usage.tools) included.",
       "customerId \u2014 a customer id of this workspace (archived customers are allowed).",
       "custom.<key> \u2014 a key of the signal's `custom` object; needs valueType."
     ].join(" ")

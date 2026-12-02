@@ -45,7 +45,7 @@ Send `models` to re-price; leave it out to keep the current base price.
 **Draw-down per call** — margin cancels cleanly, so a call always costs the same money whether
 you think in credits or dollars:
 
-    providedCost = (inputTokens·inputPrice + outputTokens·outputPrice + cacheTokens·cachePrice) / 1e6   // real cost
+    providedCost = (inputTokens·inputPrice + outputTokens·outputPrice + cacheTokens·cachePrice) / 1e6 + toolCost   // real cost; toolCost = Σ tools quantity × tool price
     creditsUsed  = providedCost / basePrice
     customerCost = creditsUsed × pricePerCredit  =  providedCost × (1 + marginPercent/100)
 
@@ -66,9 +66,19 @@ So the call draws ≈ **0.025 credits** (≈ **$0.021** to the customer, ≈ $0.
 
 ## How it's metered at runtime (in the customer's product, not the MCP)
 ```ts
-signals.credit({ customerId, model, agentKey, tokens: { input, output, cache } })  // SDK
-// or POST /api/v1/signal/credit  { customerId, agentKey, usage: { model, inputTokens, outputTokens, cacheTokens } }  (REST)
+signals.credit({ customerId, model, agentKey, tokens: { input, output, cache }, tools })  // SDK; tools optional
+// or POST /api/v1/signal/credit  { customerId, agentKey, usage: { model, inputTokens, outputTokens, cacheTokens, tools } }  (REST)
 ```
+
+**Provider tools (`usage.tools`).** When the call used provider tools (OpenAI web search, file
+search, containers…), send them as `tools: { "<key>": quantity }` (SDK) / `usage.tools` (REST).
+Each key costs quantity × the model's tool price (USD per 1 unit), added to `providedCost`, so
+it draws credits and a credit rule on `providedCost` sees it. Only models with an **Automatic**
+price have tool prices (OpenAI only, today); a Manual-priced model has none. A key the model has
+no price for holds the **whole signal** `PENDING` (`TOOL_NOT_PRICED`), tokens included, and
+nothing is charged until it is retried. Keys, units and prices: the help docs' quickstart,
+"Tools a call used".
+
 Fire it **on the server, after the call succeeds**, at the billable boundary. See
 [`code-metering.md`](code-metering.md) for the integration recipe.
 

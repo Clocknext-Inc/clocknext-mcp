@@ -1,0 +1,75 @@
+/**
+ * BEHAVIOUR SPEC — `usage.tools` on credit, outcome and wallet signals (SE-580, API change of 2026-12-02).
+ *
+ * Written BEFORE the texts. If a check fails, the text is wrong.
+ *
+ * The signal routes with a `usage` block (credit, outcome step, wallet) take an optional `usage.tools`: tool key →
+ * quantity. The edge bills quantity × the model's tool price and adds it to the token cost, in `providedCost`. A
+ * key the model has no price for holds the WHOLE signal Pending with TOOL_NOT_PRICED. Only models with an
+ * Automatic (AUTO) price have tool prices.
+ *
+ * The MCP sends no signal, so no tool input takes `tools`. The texts an agent reads must still say it:
+ *   U1 The credit rule `providedCost` field says the tool cost is part of it.
+ *   U2 credit.md, wallet.md and outcome.md show `tools` on the SDK line and `usage.tools` on the REST line, and add
+ *      the tool cost to `providedCost`.
+ *   U3 Each of those says that a key with no price holds the whole signal Pending (`TOOL_NOT_PRICED`).
+ *   U4 Each of those says that only models with an Automatic price have tool prices.
+ *
+ * Needs no server: it registers the credit rule tools on a stand-in server and reads the texts back.
+ *
+ *   npx tsx test/usage-tools-texts.test.ts
+ */
+import { readFileSync } from "node:fs";
+import { z } from "zod";
+import { ClocknextApi } from "../src/api";
+import { registerCreditRuleTools } from "../src/tools/credit-rules";
+
+type Tool = { description?: string; inputSchema?: z.ZodRawShape };
+const tools = new Map<string, Tool>();
+const fakeServer = {
+  registerTool(name: string, config: Tool) {
+    tools.set(name, config);
+  },
+};
+registerCreditRuleTools(fakeServer as never, new ClocknextApi({ apiKey: "cnk_test", baseUrl: "http://localhost:0" }));
+
+let failures = 0;
+function check(label: string, cond: boolean, detail = ""): void {
+  if (!cond) failures += 1;
+  console.log(`  [${cond ? "PASS" : "FAIL"}] ${label}${cond ? "" : `  <-- ${detail}`}`);
+}
+
+const read = (name: string) => readFileSync(`skills/clocknext-onboarding/references/${name}`, "utf8");
+
+console.log("U1 credit rule providedCost");
+const conditions = tools.get("clocknext_create_credit_rule")?.inputSchema?.conditions as
+  | z.ZodArray<z.ZodObject<{ fieldPath: z.ZodString }>>
+  | undefined;
+const fieldPath = conditions?.element.shape.fieldPath.description ?? "";
+const providedCostLine = /providedCost[^.]*\./.exec(fieldPath)?.[0] ?? "";
+check("providedCost says the tool cost is in it", /tool/i.test(providedCostLine), providedCostLine);
+
+for (const [file, sdkCall, route] of [
+  ["credit.md", "signals.credit(", "/api/v1/signal/credit"],
+  ["wallet.md", "signals.wallet(", "/api/v1/signal/wallet"],
+  ["outcome.md", "signals.outcome(", "/api/v1/signal/outcome"],
+] as const) {
+  console.log(`U2–U4 ${file}`);
+  const text = read(file);
+  const sdkLine = text.split("\n").find((l) => l.includes(sdkCall)) ?? "";
+  check(`${file}: the SDK line sends tools`, /\btools\b/.test(sdkLine), sdkLine);
+  const restAt = text.indexOf(`POST ${route} `);
+  const restBlock = restAt < 0 ? "" : text.slice(restAt, text.indexOf("```", restAt));
+  check(`${file}: the REST line sends usage.tools`, /usage: \{[^}]*\btools\b/.test(restBlock), restBlock);
+  check(`${file}: TOOL_NOT_PRICED holds the whole signal Pending`, /TOOL_NOT_PRICED/.test(text) && /whole signal/i.test(text) && /PENDING|Pending/.test(text), "");
+  check(`${file}: only Automatic-priced models have tool prices`, /Automatic/.test(text), "");
+}
+
+console.log("U2 providedCost formulas include the tool cost");
+for (const file of ["credit.md", "wallet.md"]) {
+  const formula = read(file).split("\n").find((l) => /providedCost = \(inputTokens/.test(l)) ?? "";
+  check(`${file}: providedCost adds the tool cost`, /tool/i.test(formula), formula);
+}
+
+console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILED`);
+process.exit(failures === 0 ? 0 : 1);

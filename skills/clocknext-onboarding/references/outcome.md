@@ -48,9 +48,9 @@ Three steps, base costs **$0.10 + $0.05 + $0.15**, margin **25%**:
 Billing is **declared, never inferred**. At runtime the product advances steps by their
 `agentKey`, tying them to one workflow **run**, and marks the final signal complete:
 ```ts
-signals.outcome({ customerId, model, agentKey: "<step key>", tokens, runId, complete })  // SDK
+signals.outcome({ customerId, model, agentKey: "<step key>", tokens, runId, complete, tools })  // SDK; tools optional
 // or POST /api/v1/signal/outcome  { customerId, agentKey, runId, complete?,
-//                                   usage: { model, inputTokens, outputTokens, cacheTokens } }  (REST)
+//                                   usage: { model, inputTokens, outputTokens, cacheTokens, tools } }  (REST)
 ```
 - Signals with `complete: false` are **attached to the run but cost nothing**.
 - The signal carrying **`complete: true` closes the run and bills exactly `pricePerOutcome` once.**
@@ -60,6 +60,14 @@ signals.outcome({ customerId, model, agentKey: "<step key>", tokens, runId, comp
   is only ever opened, advanced and completed by the product's own SDK calls.
 
 So partial / abandoned runs are free; you're paid only for finished outcomes.
+
+**Provider tools (`usage.tools`).** When the call used provider tools (OpenAI web search, file
+search, containers…), send them as `tools: { "<key>": quantity }` (SDK) / `usage.tools` (REST).
+Each key costs quantity × the model's tool price (USD per 1 unit), added to the step's
+`providedCost` (its provider cost). Only models with an **Automatic** price have tool prices
+(OpenAI only, today); a Manual-priced model has none. A key the model has no price for holds the
+**whole signal** `PENDING` (`TOOL_NOT_PRICED`), tokens included, and nothing is charged until it
+is retried. Keys, units and prices: the help docs' quickstart, "Tools a call used".
 
 ## In a plan
 Granted via an **OUTCOME component** referencing the outcome id:
