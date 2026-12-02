@@ -91,7 +91,8 @@ Bedrock and Vertex are other providers, with no tool prices) has 4 keys, USD per
   whole signal `PENDING` (`UNKNOWN_TOOL`); the message lists
   `code_execution, session_runtime, web_fetch, web_search`.
 
-Example: `tools: { web_search: 2, code_execution: 5 }` on `claude-opus-5-5` adds $0.02 +
+Example, for a request with an older web search tool (before `_20260209`), so code execution is
+billed: `tools: { web_search: 2, code_execution: 5 }` on `claude-opus-5-5` adds $0.02 +
 $0.004166665 to the token cost.
 
 ### 2b. If a composite is in play — tag every signal, then CLOSE it
