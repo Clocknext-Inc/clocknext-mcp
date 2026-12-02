@@ -5,14 +5,16 @@
  *
  * The signal routes with a `usage` block (credit, outcome step, wallet) take an optional `usage.tools`: tool key →
  * quantity. The edge bills quantity × the model's tool price and adds it to the token cost, in `providedCost`. A
- * key the model has no price for holds the WHOLE signal Pending with TOOL_NOT_PRICED. Only models with an
+ * key the model has no price for (a typo such as `websearch` too) holds the WHOLE signal Pending with UNKNOWN_TOOL
+ * (the code's name since the owner's rename of 2026-12-02); its message lists the model's tool keys. Only models with an
  * Automatic (AUTO) price have tool prices.
  *
  * The MCP sends no signal, so no tool input takes `tools`. The texts an agent reads must still say it:
  *   U1 The credit rule `providedCost` field says the tool cost is part of it.
  *   U2 credit.md, wallet.md and outcome.md show `tools` on the SDK line and `usage.tools` on the REST line, and add
  *      the tool cost to `providedCost`.
- *   U3 Each of those says that a key with no price holds the whole signal Pending (`TOOL_NOT_PRICED`).
+ *   U3 Each of those says that a key with no price, an unknown key (a typo) included, holds the whole signal Pending
+ *      (`UNKNOWN_TOOL`), and that the message lists the model's tool keys.
  *   U4 Each of those says that only models with an Automatic price have tool prices.
  *
  * Needs no server: it registers the credit rule tools on a stand-in server and reads the texts back.
@@ -61,7 +63,9 @@ for (const [file, sdkCall, route] of [
   const restAt = text.indexOf(`POST ${route} `);
   const restBlock = restAt < 0 ? "" : text.slice(restAt, text.indexOf("```", restAt));
   check(`${file}: the REST line sends usage.tools`, /usage: \{[^}]*\btools\b/.test(restBlock), restBlock);
-  check(`${file}: TOOL_NOT_PRICED holds the whole signal Pending`, /TOOL_NOT_PRICED/.test(text) && /whole signal/i.test(text) && /PENDING|Pending/.test(text), "");
+  check(`${file}: UNKNOWN_TOOL holds the whole signal Pending`, /UNKNOWN_TOOL/.test(text) && /whole signal/i.test(text) && /PENDING|Pending/.test(text), "");
+  check(`${file}: an unknown key (a typo) is held the same way`, /typo/i.test(text) && /websearch/.test(text), "");
+  check(`${file}: the message lists the model's tool keys`, /lists the model's (tool )?keys/i.test(text), "");
   check(`${file}: only Automatic-priced models have tool prices`, /Automatic/.test(text), "");
 }
 

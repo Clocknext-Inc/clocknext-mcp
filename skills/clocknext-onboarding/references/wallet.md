@@ -23,9 +23,11 @@ at input `$3`/M, output `$15`/M → `(1,000·3 + 500·15)/1e6 = $0.0105` off the
 search, containers…), send them as `tools: { "<key>": quantity }` (SDK) / `usage.tools` (REST).
 Each key costs quantity × the model's tool price (USD per 1 unit), added to `providedCost`, so
 it comes off the wallet too. Only models with an **Automatic** price have tool prices (OpenAI
-only, today); a Manual-priced model has none. A key the model has no price for holds the
-**whole signal** `PENDING` (`TOOL_NOT_PRICED`), tokens included, and nothing is charged until it
-is retried. Keys, units and prices: the help docs' quickstart, "Tools a call used".
+only, today); a Manual-priced model has none. A key the model has no price for (an unknown key
+too: a typo such as `websearch`, another provider's key, or any key on a Manual-priced model)
+holds the **whole signal** `PENDING` (`UNKNOWN_TOOL`), tokens included, and nothing is charged
+until it is retried. Its error message lists the model's tool keys. Keys, units and prices: the
+help docs' quickstart, "Tools a call used".
 
 The balance (`walletBalanceUsd`) is a stored running total, updated atomically per call, and
 **may go negative** — see below.

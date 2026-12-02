@@ -75,9 +75,11 @@ search, containers…), send them as `tools: { "<key>": quantity }` (SDK) / `usa
 Each key costs quantity × the model's tool price (USD per 1 unit), added to `providedCost`, so
 it draws credits and a credit rule on `providedCost` sees it. Only models with an **Automatic**
 price have tool prices (OpenAI only, today); a Manual-priced model has none. A key the model has
-no price for holds the **whole signal** `PENDING` (`TOOL_NOT_PRICED`), tokens included, and
-nothing is charged until it is retried. Keys, units and prices: the help docs' quickstart,
-"Tools a call used".
+no price for (an unknown key too: a typo such as `websearch`, another provider's key, or any key
+on a Manual-priced model) holds the **whole signal** `PENDING` (`UNKNOWN_TOOL`), tokens
+included, and nothing is charged until it is retried. Its error message
+lists the model's tool keys. Keys, units and prices: the help docs' quickstart, "Tools a call
+used".
 
 Fire it **on the server, after the call succeeds**, at the billable boundary. See
 [`code-metering.md`](code-metering.md) for the integration recipe.

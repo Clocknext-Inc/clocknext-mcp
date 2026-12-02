@@ -60,7 +60,8 @@ export const meterSeat  = async (customerId: string, agentKey: string) => {
 Call them on the **server**, at the billable boundary, **after** the work succeeds.
 When a call used provider tools (OpenAI web search, file search, containers), add
 `tools: { "<key>": quantity }` beside `tokens` on the credit, outcome or wallet signal. A key the
-model has no price for holds the whole signal `PENDING` (`TOOL_NOT_PRICED`): see
+model has no price for (a typo such as `websearch` too) holds the whole signal `PENDING`
+(`UNKNOWN_TOOL`), and its message lists the model's tool keys: see
 [`credit.md`](credit.md).
 
 ### 2b. If a composite is in play — tag every signal, then CLOSE it
