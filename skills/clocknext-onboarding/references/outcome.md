@@ -70,14 +70,16 @@ signals.outcome({ customerId, model, agentKey: "<step key>", tokens, runId, comp
 So partial / abandoned runs are free; you're paid only for finished outcomes.
 
 **Provider tools (`usage.tools`).** When the call used provider tools (OpenAI web search, file
-search, containers…), send them as `tools: { "<key>": quantity }` (SDK) / `usage.tools` (REST).
-Each key costs quantity × the model's tool price (USD per 1 unit), added to the step's
-`providedCost` (its provider cost). Only models with an **Automatic** price have tool prices
-(OpenAI only, today); a Manual-priced model has none. A key the model has no price for (an
-unknown key too: a typo such as `websearch`, another provider's key, or any key on a
-Manual-priced model) holds the **whole signal** `PENDING` (`UNKNOWN_TOOL`), tokens included, and
-nothing is charged until it is retried. Its error message lists the model's tool keys. Keys,
-units and prices: the help docs' quickstart, "Tools a call used".
+search, containers…; Claude web search, code execution…), send them as
+`tools: { "<key>": quantity }` (SDK) / `usage.tools` (REST). Each key costs quantity × the
+model's tool price (USD per 1 unit), added to the step's `providedCost` (its provider cost).
+Only models with an **Automatic** price have tool prices (OpenAI and Claude, today); a
+Manual-priced model has none. A key the model has no price for (an unknown key too: a typo such
+as `websearch`, another provider's key, or any key on a Manual-priced model)
+holds the **whole signal** `PENDING` (`UNKNOWN_TOOL`), tokens included, and nothing is charged
+until it is retried. Its error message lists the model's tool keys. Keys, units and prices: the
+help docs' quickstart, "Tools a call used". The Claude keys and the code execution rule:
+[`code-metering.md`](code-metering.md).
 
 ## In a plan
 Granted via an **OUTCOME component** referencing the outcome id:
