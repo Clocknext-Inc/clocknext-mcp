@@ -95,6 +95,12 @@ signal is not taken.
 Keys, units and prices: the help docs' quickstart, "Tools a call used". The Claude keys and the code execution rule:
 [`code-metering.md`](code-metering.md).
 
+A signal whose amount is more than a balance can hold (for example a large tool cost on a credit
+with a very low price) stays `PENDING` with the refusal code `AMOUNT_TOO_LARGE`. Nothing is
+charged, and it is not retried by itself. Its error message is
+`The signal's amount is more than a balance can hold. Nothing was charged.`
+Send a smaller amount, or check the price of the credit.
+
 Fire it **on the server, after the call succeeds**, at the billable boundary. See
 [`code-metering.md`](code-metering.md) for the integration recipe.
 

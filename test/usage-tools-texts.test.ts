@@ -18,6 +18,8 @@
  *   U4 Each of those says that only models with an Automatic price have tool prices.
  *   U5 Each of those, and code-metering.md, says a tool key is 1 to 64 letters, digits, _ - and . and that any
  *      other key (an emoji, a non-Latin letter, a space) is a 400 (SE-595, owner 2026-12-03).
+ *   U6 credit.md names the refusal code AMOUNT_TOO_LARGE (an amount more than a balance can hold: Pending, nothing
+ *      charged, not retried by itself), gives its message, and says what to do (SE-604, owner 2026-12-03).
  *
  * Needs no server: it registers the credit rule tools on a stand-in server and reads the texts back.
  *
@@ -77,6 +79,19 @@ for (const file of ["credit.md", "wallet.md", "outcome.md", "code-metering.md"])
   check(`${file}: a tool key is 1 to 64 characters`, /tool key has 1 to 64 characters/i.test(text), "");
   check(`${file}: letters, digits, _ - and . only`, /letters `A`–`Z` and `a`–`z`, digits, `_`, `-` and `\.`/.test(text), "");
   check(`${file}: any other key is a 400`, /any other key is a `?400`?/i.test(text), "");
+}
+
+console.log("U6 AMOUNT_TOO_LARGE");
+{
+  const text = read("credit.md").replace(/\s+/g, " ");
+  check("credit.md: names AMOUNT_TOO_LARGE", /AMOUNT_TOO_LARGE/.test(text), "");
+  check(
+    "credit.md: gives its message",
+    text.includes("The signal's amount is more than a balance can hold. Nothing was charged."),
+    "",
+  );
+  check("credit.md: not retried by itself", /not retried by itself/i.test(text), "");
+  check("credit.md: send a smaller amount or check the price", /smaller amount/i.test(text) && /price of the credit/i.test(text), "");
 }
 
 console.log("U2 providedCost formulas include the tool cost");
