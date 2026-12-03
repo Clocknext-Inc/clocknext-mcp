@@ -1,10 +1,10 @@
 # Clocknext product deep-links (the "Manually in the Clocknext" path)
 
 These are the links you hand the user when they choose **Manually in the Clocknext** instead
-of **Set it up using AI**. Base URL: **https://payments.clocknext.com** (the MCP's
+of **Set it up using AI**. Base URL: **https://billing.clocknext.com** (the MCP's
 `CLOCKNEXT_BASE_URL`; the Clocknext product is the same app). When you give a link, also **say what to
 enter** — a bare link isn't guidance. Always render as a real markdown link, e.g.
-"[set the price here](https://payments.clocknext.com/settings/models)".
+"[set the price here](https://billing.clocknext.com/settings/models)".
 
 | To do this Manually in the Clocknext | Link | What Set it up using AI does |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ price). Tell the user that reason when you recommend it — see `pricing-and-mod
 
 (Creation lives on these top-level management pages — e.g. the "New credit" form is on
 `/credits`, the plan builder on `/plans`.) If `CLOCKNEXT_BASE_URL` is set to a non-production
-workspace, substitute that host instead of `payments.clocknext.com`.
+workspace, substitute that host instead of `billing.clocknext.com`.
 
 Note there is **no equivalent in the Clocknext product for recording or confirming unit *events*** — those
 happen in the customer's product at runtime, and the MCP has no unit-usage tool. Confirm Unit
