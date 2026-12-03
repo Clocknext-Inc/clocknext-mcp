@@ -77,8 +77,11 @@ Only models with an **Automatic** price have tool prices (OpenAI and Claude, tod
 Manual-priced model has none. A key the model has no price for (an unknown key too: a typo such
 as `websearch`, another provider's key, or any key on a Manual-priced model)
 holds the **whole signal** `PENDING` (`UNKNOWN_TOOL`), tokens included, and nothing is charged
-until it is retried. Its error message lists the model's tool keys. Keys, units and prices: the
-help docs' quickstart, "Tools a call used". The Claude keys and the code execution rule:
+until it is retried. Its error message lists the model's tool keys.
+A tool key has 1 to 64 characters, and only letters `A`–`Z` and `a`–`z`, digits, `_`, `-` and
+`.`. Any other key is a `400` (an emoji, a non-Latin letter or a space, for example), and the
+signal is not taken.
+Keys, units and prices: the help docs' quickstart, "Tools a call used". The Claude keys and the code execution rule:
 [`code-metering.md`](code-metering.md).
 
 ## In a plan

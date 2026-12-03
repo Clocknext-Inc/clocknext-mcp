@@ -63,6 +63,9 @@ code execution), add `tools: { "<key>": quantity }` beside `tokens` on the credi
 wallet signal. A key the model has no price for (a typo such as `websearch` too) holds the whole
 signal `PENDING` (`UNKNOWN_TOOL`), and its message lists the model's tool keys: see
 [`credit.md`](credit.md).
+A tool key has 1 to 64 characters, and only letters `A`–`Z` and `a`–`z`, digits, `_`, `-` and
+`.`. Any other key is a `400` (an emoji, a non-Latin letter or a space, for example), and the
+signal is not taken.
 
 **Claude (Anthropic) tool keys.** Every Claude model with an Automatic price (the Claude API;
 Bedrock and Vertex are other providers, with no tool prices) has 4 keys, USD per 1 unit:

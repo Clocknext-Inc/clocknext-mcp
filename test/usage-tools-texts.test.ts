@@ -16,6 +16,8 @@
  *   U3 Each of those says that a key with no price, an unknown key (a typo) included, holds the whole signal Pending
  *      (`UNKNOWN_TOOL`), and that the message lists the model's tool keys.
  *   U4 Each of those says that only models with an Automatic price have tool prices.
+ *   U5 Each of those, and code-metering.md, says a tool key is 1 to 64 letters, digits, _ - and . and that any
+ *      other key (an emoji, a non-Latin letter, a space) is a 400 (SE-595, owner 2026-12-03).
  *
  * Needs no server: it registers the credit rule tools on a stand-in server and reads the texts back.
  *
@@ -67,6 +69,14 @@ for (const [file, sdkCall, route] of [
   check(`${file}: an unknown key (a typo) is held the same way`, /typo/i.test(text) && /websearch/.test(text), "");
   check(`${file}: the message lists the model's tool keys`, /lists the model's (tool )?keys/i.test(text), "");
   check(`${file}: only Automatic-priced models have tool prices`, /Automatic/.test(text), "");
+}
+
+console.log("U5 the tool key rule");
+for (const file of ["credit.md", "wallet.md", "outcome.md", "code-metering.md"]) {
+  const text = read(file).replace(/\s+/g, " ");
+  check(`${file}: a tool key is 1 to 64 characters`, /tool key has 1 to 64 characters/i.test(text), "");
+  check(`${file}: letters, digits, _ - and . only`, /letters `A`–`Z` and `a`–`z`, digits, `_`, `-` and `\.`/.test(text), "");
+  check(`${file}: any other key is a 400`, /any other key is a `?400`?/i.test(text), "");
 }
 
 console.log("U2 providedCost formulas include the tool cost");
