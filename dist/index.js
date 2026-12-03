@@ -21806,7 +21806,7 @@ var planInput = {
     "DEPRECATED \u2014 still accepted for back-compat but no longer read by the backend; setting it has no effect (carry-forward is fixed policy now: wallet money carries, allowances reset)."
   ),
   useWalletForArrear: external_exports.boolean().optional().describe(
-    "Pay metered usage from the wallet. Default false. When true, every metered (ARREAR) CREDIT/OUTCOME/UNIT/COMPOSITE line is paid FROM the customer's prepaid WALLET as usage happens \u2014 one invoice per cycle \u2014 instead of a separate arrear invoice at cycle end. The wallet may go negative mid-cycle; the next cycle's wallet top-up absorbs the overdraft. Backend rejects it (400) unless ALL THREE hold: (1) the plan has at least one ARREAR credit/outcome/unit/composite component; (2) the plan has a WALLET component; (3) that WALLET component is billingMode ADVANCE (a metered/ARREAR wallet is refused as double-billing). Margin is PRESERVED: wallet-funded ARREAR usage debits the wallet at the CUSTOMER price (margin included) \u2014 only plain type:'wallet' signals debit at raw model cost with no margin."
+    "Pay metered usage from the wallet. Default false. When true, every metered (ARREAR) CREDIT/OUTCOME/UNIT/COMPOSITE line is paid FROM the customer's prepaid WALLET as usage happens \u2014 one invoice per cycle \u2014 instead of a separate arrear invoice at cycle end. The wallet may go negative mid-cycle; the next cycle's wallet top-up absorbs the negative balance. Backend rejects it (400) unless ALL THREE hold: (1) the plan has at least one ARREAR credit/outcome/unit/composite component; (2) the plan has a WALLET component; (3) that WALLET component is billingMode ADVANCE (a metered/ARREAR wallet is refused as double-billing). Margin is PRESERVED: wallet-funded ARREAR usage debits the wallet at the CUSTOMER price (margin included) \u2014 only plain type:'wallet' signals debit at raw model cost with no margin."
   ),
   cost: external_exports.number().min(0).optional().describe(
     "The plan's total price per billing cycle (USD). Leave it out to price the plan at the sum of its ADVANCE lines; send it only when the user wants a different headline price (e.g. 299 instead of 300.42) \u2014 the server stores the difference as the read-only `priceAdjustment`. Must be left out (or 0) on a FREE plan or a plan with nothing paid in advance. On update: without `cost` the plan keeps its saved price, unless the entitlements you send really change (a line added or removed, or a line's billingMode, quantity, amount or rollover changed) \u2014 then it resets to the sum of the new ADVANCE lines at today's prices."
@@ -22002,7 +22002,7 @@ function registerCrud(server, opts) {
         "",
         "Rules:",
         `- This and clocknext_archive_${resource} are the only way to change active state \u2014 no update tool takes isActive.`,
-        `- Prefer this over creating a replacement: agentKeys/identities are unique org-wide, so a parked ${resource} must be revived, never duplicated.`
+        `- Prefer this over creating a replacement: agentKeys/identities are unique org-wide, so an archived ${resource} must be restored, never duplicated.`
       ].join("\n"),
       inputSchema: { id: external_exports.string().describe(`The ${resource} id to reactivate.`) },
       annotations: {
@@ -22266,7 +22266,7 @@ function registerCompositeTools(server, cnk) {
     {
       title: "Clocknext: list composites",
       description: [
-        "List the organisation's composites \u2014 bundles of credits / outcomes / units grouped under one tag and billed as ONE thing. Returns each composite's `id` (what a plan's COMPOSITE line sends as compositeId) and `refId` (what the product's code puts in a signal's composite tag), plus the catalogue items it is restricted to, with their agentKeys.",
+        "List the organisation's composites \u2014 bundles of credits / outcomes / units grouped under one tag and billed as ONE thing. Returns each composite's `id` (what a plan's COMPOSITE line sends as compositeId) and `refId` (the composite key that the product's code puts in a signal's `composite` block, with its composite value), plus the catalogue items it is restricted to, with their agentKeys.",
         "",
         "Rules:",
         "- Call this BEFORE tagging any signal with a composite: only a live composite's refId resolves, and a tag naming nothing is silently ignored rather than rejected \u2014 so a typo looks exactly like success.",
@@ -23042,7 +23042,7 @@ function registerWriteEnv(server) {
 // src/index.ts
 async function main() {
   const cnk = makeClient();
-  const server = new McpServer({ name: "clocknext", version: "0.14.3" });
+  const server = new McpServer({ name: "clocknext", version: "0.14.4" });
   registerWhoami(server, cnk);
   registerListModels(server, cnk);
   registerSearchDocs(server);
