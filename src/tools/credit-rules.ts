@@ -28,7 +28,7 @@ const condition = z.object({
         "modelName — the model; `value` is an enabled model id from clocknext_list_models (e.g. 'gpt-4o'), never a display name.",
         "status — SUCCESS, FAILURE or PENDING.",
         "inputTokens / outputTokens / cacheTokens / totalTokens — numbers.",
-        "providedCost — what the call cost at the provider, in USD.",
+        "providedCost — what the call cost at the provider, in USD, tool cost (the signal's usage.tools) included.",
         "customerId — a customer id of this workspace (archived customers are allowed).",
         "custom.<key> — a key of the signal's `custom` object; needs valueType.",
       ].join(" "),

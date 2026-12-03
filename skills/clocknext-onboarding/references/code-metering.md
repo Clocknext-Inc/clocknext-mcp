@@ -58,6 +58,46 @@ export const meterSeat  = async (customerId: string, agentKey: string) => {
 ```
 
 Call them on the **server**, at the billable boundary, **after** the work succeeds.
+When a call used provider tools (OpenAI web search, file search, containers; Claude web search,
+code execution), add `tools: { "<key>": quantity }` beside `tokens` on the credit, outcome or
+wallet signal. A key the model has no price for (a typo such as `websearch` too) holds the whole
+signal `PENDING` with `error.type: "user_error"`, and its `error.message` names the model and the
+tool and lists the model's tool keys: see
+[`credit.md`](credit.md).
+A tool key has 1 to 64 characters, and only letters `A`–`Z` and `a`–`z`, digits, `_`, `-` and
+`.`. Any other key is a `400` (an emoji, a non-Latin letter or a space, for example), and the
+signal is not taken.
+
+**Claude (Anthropic) tool keys.** Every Claude model with an Automatic price (the Claude API;
+Bedrock and Vertex are other providers, with no tool prices) has 4 keys, USD per 1 unit:
+
+| Key | 1 unit | USD | What to send |
+|---|---|---|---|
+| `web_search` | 1 call | 0.01 | `usage.server_tool_use.web_search_requests` (a search that fails with an error is not billed) |
+| `web_fetch` | 1 call | 0 (free) | `usage.server_tool_use.web_fetch_requests` |
+| `code_execution` | 1 minute | 0.000833333 | 5 for each request with `usage.server_tool_use.code_execution_requests` > 0 (rule below) |
+| `session_runtime` | 1 minute | 0.001333333 | Managed Agents only: the session's `running` time in minutes, decimals allowed |
+
+- `code_execution` costs $0.05 per container-hour with a 5-minute minimum, and Anthropic's
+  response reports no execution time. So send 5 for each request whose
+  `code_execution_requests` is above 0 (5 minutes = $0.004166665). Send 0 when that request also
+  had a web search or web fetch tool of version `_20260209` or later: code execution is free
+  then. A product that times its containers may send the measured minutes instead.
+- `web_fetch` is free: a known key with a price of 0, so forwarding it is not held `PENDING`.
+- `session_runtime` is for Managed Agents only: the minutes the session was `running`, at $0.08
+  per session-hour.
+- Tools priced as tokens are not keys: bash, text editor, computer use, memory, tool search, the
+  MCP connector, tool definitions and results. Their tokens go in `inputTokens` / `outputTokens`.
+- The advisor tool is not a key. Its tokens are in `usage.iterations[]`
+  (`type: "advisor_message"`), not in the top-level `usage`: send them as a second signal with
+  `model` = the advisor model.
+- Another provider's key on a Claude model (`container_4g`, `web_search_preview`) holds the
+  whole signal `PENDING` with `error.type: "user_error"`; the message lists
+  `code_execution, session_runtime, web_fetch, web_search`.
+
+Example, for a request with an older web search tool (before `_20260209`), so code execution is
+billed: `tools: { web_search: 2, code_execution: 5 }` on `claude-opus-5-5` adds $0.02 +
+$0.004166665 to the token cost.
 
 ### 2b. If a composite is in play — tag every signal, then CLOSE it
 A composite bills per completed occurrence, so tagging alone charges nothing. Pass the same

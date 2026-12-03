@@ -11,13 +11,28 @@ wallet-funded metering (below).
 
 ## How a wallet signal debits (verified)
 ```ts
-signals.wallet({ customerId, model, tokens: { input, output, cache } })  // SDK
-// or POST /api/v1/signal/wallet  { customerId, usage: { model, inputTokens, outputTokens, cacheTokens } }  (REST)
+signals.wallet({ customerId, model, tokens: { input, output, cache }, tools })  // SDK; tools optional
+// or POST /api/v1/signal/wallet  { customerId, usage: { model, inputTokens, outputTokens, cacheTokens, tools } }  (REST)
 ```
-    walletDebit = providedCost = (inputTokens·inputPrice + outputTokens·outputPrice + cacheTokens·cachePrice) / 1e6
+    walletDebit = providedCost = (inputTokens·inputPrice + outputTokens·outputPrice + cacheTokens·cachePrice) / 1e6 + toolCost
 
 No `agentKey` (it's not a named entitlement), no margin. Example: input 1,000 + output 500 tokens
 at input `$3`/M, output `$15`/M → `(1,000·3 + 500·15)/1e6 = $0.0105` off the balance.
+
+**Provider tools (`usage.tools`).** When the call used provider tools (OpenAI web search, file
+search, containers…; Claude web search, code execution…), send them as
+`tools: { "<key>": quantity }` (SDK) / `usage.tools` (REST). Each key costs quantity × the
+model's tool price (USD per 1 unit), added to `providedCost`, so it comes off the wallet too.
+OpenAI and Claude models have tool prices today, with an Automatic or a Manual price. A key the model has no price for (an unknown key too: a typo such
+as `websearch`, or another provider's key)
+holds the **whole signal** `PENDING` with `error.type: "user_error"`, tokens included, and nothing is
+charged until it is retried. Its `error.message` names the model and the tool, and
+lists the model's tool keys: `Model "…" has no price for the tool "…". Its tools are: …`.
+A tool key has 1 to 64 characters, and only letters `A`–`Z` and `a`–`z`, digits, `_`, `-` and
+`.`. Any other key is a `400` (an emoji, a non-Latin letter or a space, for example), and the
+signal is not taken.
+Keys, units and prices: the help docs' quickstart, "Tools a call used". The Claude keys and the code execution rule:
+[`code-metering.md`](code-metering.md).
 
 The balance (`walletBalanceUsd`) is a stored running total, updated atomically per call, and
 **may go negative** — see below.
