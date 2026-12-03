@@ -13,7 +13,7 @@
  *   session_runtime 1 minute  0.001333333  Managed Agents only: the session's running time in minutes
  * Tools priced as tokens (bash, text editor, …) are not keys. The advisor is not a key: its tokens go in a second
  * signal with the advisor model. Another provider's key on a Claude model holds the whole signal Pending
- * (UNKNOWN_TOOL); the message lists `code_execution, session_runtime, web_fetch, web_search`.
+ * (`error.type: "user_error"`, SE-599); the message lists `code_execution, session_runtime, web_fetch, web_search`.
  *
  * The MCP sends no signal, so the texts an agent reads must say it:
  *   C1 code-metering.md (the integration recipe) names the 4 Claude keys.
@@ -22,7 +22,7 @@
  *   C3 It says `web_fetch` is free (price 0) and does not hold the signal Pending.
  *   C4 It says `session_runtime` is Managed Agents only, in minutes.
  *   C5 It says the tools priced as tokens are not keys, and the advisor goes in a second signal with its own model.
- *   C6 It says another provider's key on a Claude model holds the whole signal Pending (UNKNOWN_TOOL) and gives the
+ *   C6 It says another provider's key on a Claude model holds the whole signal Pending (user_error) and gives the
  *      Claude key list.
  *   C7 credit.md, wallet.md and outcome.md name Claude among the providers with tool prices.
  *   C8 No skill or tool text still says OpenAI is the only provider with tool prices.
@@ -89,7 +89,7 @@ check("tools priced as tokens are not keys (bash, text editor)", /bash/.test(met
 check("the advisor goes in a second signal with the advisor model", /advisor/i.test(metering) && /second signal/i.test(metering) && /advisor_message/.test(metering), "");
 
 console.log("C6 another provider's key on a Claude model");
-check("holds the whole signal Pending (UNKNOWN_TOOL)", /another provider's key[^.]*Claude[^.]*whole signal[^.]*UNKNOWN_TOOL/i.test(metering), "");
+check("holds the whole signal Pending (user_error)", /another provider's key[^.]*Claude[^.]*whole signal[^.]*error\.type: "user_error"/i.test(metering), "");
 check("gives the Claude key list", metering.includes("code_execution, session_runtime, web_fetch, web_search"), "");
 
 console.log("C7 credit.md, wallet.md and outcome.md name Claude");

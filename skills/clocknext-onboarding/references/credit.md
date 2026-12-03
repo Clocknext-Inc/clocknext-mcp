@@ -87,8 +87,9 @@ model's tool price (USD per 1 unit), added to `providedCost`, so it draws credit
 rule on `providedCost` sees it. Only models with an **Automatic** price have tool prices (OpenAI
 and Claude, today); a Manual-priced model has none. A key the model has no price for (an unknown
 key too: a typo such as `websearch`, another provider's key, or any key on a Manual-priced model)
-holds the **whole signal** `PENDING` (`UNKNOWN_TOOL`), tokens included, and nothing is charged
-until it is retried. Its error message lists the model's tool keys.
+holds the **whole signal** `PENDING` with `error.type: "user_error"`, tokens included, and nothing is
+charged until it is retried. Its `error.message` names the model and the tool, and
+lists the model's tool keys: `Model "…" has no price for the tool "…". Its tools are: …`.
 A tool key has 1 to 64 characters, and only letters `A`–`Z` and `a`–`z`, digits, `_`, `-` and
 `.`. Any other key is a `400` (an emoji, a non-Latin letter or a space, for example), and the
 signal is not taken.
@@ -96,8 +97,8 @@ Keys, units and prices: the help docs' quickstart, "Tools a call used". The Clau
 [`code-metering.md`](code-metering.md).
 
 A signal whose amount is more than a balance can hold (for example a large tool cost on a credit
-with a very low price) stays `PENDING` with the refusal code `AMOUNT_TOO_LARGE`. Nothing is
-charged, and it is not retried by itself. Its error message is
+with a very low price) stays `PENDING` with `error.type: "user_error"`. Nothing is charged, and it
+is not retried by itself. Its `error.message` is
 `The signal's amount is more than a balance can hold. Nothing was charged.`
 Send a smaller amount, or check the price of the credit.
 

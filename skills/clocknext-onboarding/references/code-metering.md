@@ -61,7 +61,8 @@ Call them on the **server**, at the billable boundary, **after** the work succee
 When a call used provider tools (OpenAI web search, file search, containers; Claude web search,
 code execution), add `tools: { "<key>": quantity }` beside `tokens` on the credit, outcome or
 wallet signal. A key the model has no price for (a typo such as `websearch` too) holds the whole
-signal `PENDING` (`UNKNOWN_TOOL`), and its message lists the model's tool keys: see
+signal `PENDING` with `error.type: "user_error"`, and its `error.message` names the model and the
+tool and lists the model's tool keys: see
 [`credit.md`](credit.md).
 A tool key has 1 to 64 characters, and only letters `A`–`Z` and `a`–`z`, digits, `_`, `-` and
 `.`. Any other key is a `400` (an emoji, a non-Latin letter or a space, for example), and the
@@ -91,7 +92,7 @@ Bedrock and Vertex are other providers, with no tool prices) has 4 keys, USD per
   (`type: "advisor_message"`), not in the top-level `usage`: send them as a second signal with
   `model` = the advisor model.
 - Another provider's key on a Claude model (`container_4g`, `web_search_preview`) holds the
-  whole signal `PENDING` (`UNKNOWN_TOOL`); the message lists
+  whole signal `PENDING` with `error.type: "user_error"`; the message lists
   `code_execution, session_runtime, web_fetch, web_search`.
 
 Example, for a request with an older web search tool (before `_20260209`), so code execution is
