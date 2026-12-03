@@ -23,9 +23,8 @@ at input `$3`/M, output `$15`/M → `(1,000·3 + 500·15)/1e6 = $0.0105` off the
 search, containers…; Claude web search, code execution…), send them as
 `tools: { "<key>": quantity }` (SDK) / `usage.tools` (REST). Each key costs quantity × the
 model's tool price (USD per 1 unit), added to `providedCost`, so it comes off the wallet too.
-Only models with an **Automatic** price have tool prices (OpenAI and Claude, today); a
-Manual-priced model has none. A key the model has no price for (an unknown key too: a typo such
-as `websearch`, another provider's key, or any key on a Manual-priced model)
+OpenAI and Claude models have tool prices today, with an Automatic or a Manual price. A key the model has no price for (an unknown key too: a typo such
+as `websearch`, or another provider's key)
 holds the **whole signal** `PENDING` with `error.type: "user_error"`, tokens included, and nothing is
 charged until it is retried. Its `error.message` names the model and the tool, and
 lists the model's tool keys: `Model "…" has no price for the tool "…". Its tools are: …`.

@@ -35,7 +35,7 @@ Send `models` to re-price; leave it out to keep the current base price.
 on average (tool key → average quantity per response, 0 to 1,000,000,000, decimals allowed; e.g.
 `{ web_search: 2 }`). The base price then includes Σ average × the model's tool price: `gpt-5.4`
 with 1M input tokens at $2.50/M and `web_search: 2` at $0.01 → `basePrice` 2.52. A key the model
-has no price for (a typo such as `websearch`, or any key on a Manual-priced model) is a 400
+has no price for (a typo such as `websearch`, or another provider's key) is a 400
 (`The model "GPT-5.4" has no price for the tool "websearch". Remove the tool from the pricing.`)
 and nothing is saved. `models` sent is the complete new mixer, so re-pricing with lines that have
 no `tools` removes them; `clocknext_get_credit` shows a line's `tools` only when it has tools.
@@ -84,9 +84,8 @@ signals.credit({ customerId, model, agentKey, tokens: { input, output, cache }, 
 search, containers…; Claude web search, code execution…), send them as
 `tools: { "<key>": quantity }` (SDK) / `usage.tools` (REST). Each key costs quantity × the
 model's tool price (USD per 1 unit), added to `providedCost`, so it draws credits and a credit
-rule on `providedCost` sees it. Only models with an **Automatic** price have tool prices (OpenAI
-and Claude, today); a Manual-priced model has none. A key the model has no price for (an unknown
-key too: a typo such as `websearch`, another provider's key, or any key on a Manual-priced model)
+rule on `providedCost` sees it. OpenAI and Claude models have tool prices today, with an Automatic or a Manual price. A key the model has no price for (an unknown
+key too: a typo such as `websearch`, or another provider's key)
 holds the **whole signal** `PENDING` with `error.type: "user_error"`, tokens included, and nothing is
 charged until it is retried. Its `error.message` names the model and the tool, and
 lists the model's tool keys: `Model "…" has no price for the tool "…". Its tools are: …`.
