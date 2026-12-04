@@ -6677,8 +6677,8 @@ var require_formats = __commonJS({
         return false;
       const year = +matches[1];
       const month = +matches[2];
-      const day = +matches[3];
-      return month >= 1 && month <= 12 && day >= 1 && day <= (month === 2 && isLeapYear(year) ? 29 : DAYS[month]);
+      const day2 = +matches[3];
+      return month >= 1 && month <= 12 && day2 >= 1 && day2 <= (month === 2 && isLeapYear(year) ? 29 : DAYS[month]);
     }
     function compareDate(d1, d2) {
       if (!(d1 && d2))
@@ -7203,31 +7203,31 @@ var ZodError = class _ZodError extends Error {
     this.issues = issues;
   }
   format(_mapper) {
-    const mapper = _mapper || function(issue2) {
-      return issue2.message;
+    const mapper = _mapper || function(issue3) {
+      return issue3.message;
     };
     const fieldErrors = { _errors: [] };
     const processError = (error2) => {
-      for (const issue2 of error2.issues) {
-        if (issue2.code === "invalid_union") {
-          issue2.unionErrors.map(processError);
-        } else if (issue2.code === "invalid_return_type") {
-          processError(issue2.returnTypeError);
-        } else if (issue2.code === "invalid_arguments") {
-          processError(issue2.argumentsError);
-        } else if (issue2.path.length === 0) {
-          fieldErrors._errors.push(mapper(issue2));
+      for (const issue3 of error2.issues) {
+        if (issue3.code === "invalid_union") {
+          issue3.unionErrors.map(processError);
+        } else if (issue3.code === "invalid_return_type") {
+          processError(issue3.returnTypeError);
+        } else if (issue3.code === "invalid_arguments") {
+          processError(issue3.argumentsError);
+        } else if (issue3.path.length === 0) {
+          fieldErrors._errors.push(mapper(issue3));
         } else {
           let curr = fieldErrors;
           let i = 0;
-          while (i < issue2.path.length) {
-            const el = issue2.path[i];
-            const terminal = i === issue2.path.length - 1;
+          while (i < issue3.path.length) {
+            const el = issue3.path[i];
+            const terminal = i === issue3.path.length - 1;
             if (!terminal) {
               curr[el] = curr[el] || { _errors: [] };
             } else {
               curr[el] = curr[el] || { _errors: [] };
-              curr[el]._errors.push(mapper(issue2));
+              curr[el]._errors.push(mapper(issue3));
             }
             curr = curr[el];
             i++;
@@ -7252,7 +7252,7 @@ var ZodError = class _ZodError extends Error {
   get isEmpty() {
     return this.issues.length === 0;
   }
-  flatten(mapper = (issue2) => issue2.message) {
+  flatten(mapper = (issue3) => issue3.message) {
     const fieldErrors = {};
     const formErrors = [];
     for (const sub of this.issues) {
@@ -7276,30 +7276,30 @@ ZodError.create = (issues) => {
 };
 
 // node_modules/zod/v3/locales/en.js
-var errorMap = (issue2, _ctx) => {
+var errorMap = (issue3, _ctx) => {
   let message;
-  switch (issue2.code) {
+  switch (issue3.code) {
     case ZodIssueCode.invalid_type:
-      if (issue2.received === ZodParsedType.undefined) {
+      if (issue3.received === ZodParsedType.undefined) {
         message = "Required";
       } else {
-        message = `Expected ${issue2.expected}, received ${issue2.received}`;
+        message = `Expected ${issue3.expected}, received ${issue3.received}`;
       }
       break;
     case ZodIssueCode.invalid_literal:
-      message = `Invalid literal value, expected ${JSON.stringify(issue2.expected, util.jsonStringifyReplacer)}`;
+      message = `Invalid literal value, expected ${JSON.stringify(issue3.expected, util.jsonStringifyReplacer)}`;
       break;
     case ZodIssueCode.unrecognized_keys:
-      message = `Unrecognized key(s) in object: ${util.joinValues(issue2.keys, ", ")}`;
+      message = `Unrecognized key(s) in object: ${util.joinValues(issue3.keys, ", ")}`;
       break;
     case ZodIssueCode.invalid_union:
       message = `Invalid input`;
       break;
     case ZodIssueCode.invalid_union_discriminator:
-      message = `Invalid discriminator value. Expected ${util.joinValues(issue2.options)}`;
+      message = `Invalid discriminator value. Expected ${util.joinValues(issue3.options)}`;
       break;
     case ZodIssueCode.invalid_enum_value:
-      message = `Invalid enum value. Expected ${util.joinValues(issue2.options)}, received '${issue2.received}'`;
+      message = `Invalid enum value. Expected ${util.joinValues(issue3.options)}, received '${issue3.received}'`;
       break;
     case ZodIssueCode.invalid_arguments:
       message = `Invalid function arguments`;
@@ -7311,50 +7311,50 @@ var errorMap = (issue2, _ctx) => {
       message = `Invalid date`;
       break;
     case ZodIssueCode.invalid_string:
-      if (typeof issue2.validation === "object") {
-        if ("includes" in issue2.validation) {
-          message = `Invalid input: must include "${issue2.validation.includes}"`;
-          if (typeof issue2.validation.position === "number") {
-            message = `${message} at one or more positions greater than or equal to ${issue2.validation.position}`;
+      if (typeof issue3.validation === "object") {
+        if ("includes" in issue3.validation) {
+          message = `Invalid input: must include "${issue3.validation.includes}"`;
+          if (typeof issue3.validation.position === "number") {
+            message = `${message} at one or more positions greater than or equal to ${issue3.validation.position}`;
           }
-        } else if ("startsWith" in issue2.validation) {
-          message = `Invalid input: must start with "${issue2.validation.startsWith}"`;
-        } else if ("endsWith" in issue2.validation) {
-          message = `Invalid input: must end with "${issue2.validation.endsWith}"`;
+        } else if ("startsWith" in issue3.validation) {
+          message = `Invalid input: must start with "${issue3.validation.startsWith}"`;
+        } else if ("endsWith" in issue3.validation) {
+          message = `Invalid input: must end with "${issue3.validation.endsWith}"`;
         } else {
-          util.assertNever(issue2.validation);
+          util.assertNever(issue3.validation);
         }
-      } else if (issue2.validation !== "regex") {
-        message = `Invalid ${issue2.validation}`;
+      } else if (issue3.validation !== "regex") {
+        message = `Invalid ${issue3.validation}`;
       } else {
         message = "Invalid";
       }
       break;
     case ZodIssueCode.too_small:
-      if (issue2.type === "array")
-        message = `Array must contain ${issue2.exact ? "exactly" : issue2.inclusive ? `at least` : `more than`} ${issue2.minimum} element(s)`;
-      else if (issue2.type === "string")
-        message = `String must contain ${issue2.exact ? "exactly" : issue2.inclusive ? `at least` : `over`} ${issue2.minimum} character(s)`;
-      else if (issue2.type === "number")
-        message = `Number must be ${issue2.exact ? `exactly equal to ` : issue2.inclusive ? `greater than or equal to ` : `greater than `}${issue2.minimum}`;
-      else if (issue2.type === "bigint")
-        message = `Number must be ${issue2.exact ? `exactly equal to ` : issue2.inclusive ? `greater than or equal to ` : `greater than `}${issue2.minimum}`;
-      else if (issue2.type === "date")
-        message = `Date must be ${issue2.exact ? `exactly equal to ` : issue2.inclusive ? `greater than or equal to ` : `greater than `}${new Date(Number(issue2.minimum))}`;
+      if (issue3.type === "array")
+        message = `Array must contain ${issue3.exact ? "exactly" : issue3.inclusive ? `at least` : `more than`} ${issue3.minimum} element(s)`;
+      else if (issue3.type === "string")
+        message = `String must contain ${issue3.exact ? "exactly" : issue3.inclusive ? `at least` : `over`} ${issue3.minimum} character(s)`;
+      else if (issue3.type === "number")
+        message = `Number must be ${issue3.exact ? `exactly equal to ` : issue3.inclusive ? `greater than or equal to ` : `greater than `}${issue3.minimum}`;
+      else if (issue3.type === "bigint")
+        message = `Number must be ${issue3.exact ? `exactly equal to ` : issue3.inclusive ? `greater than or equal to ` : `greater than `}${issue3.minimum}`;
+      else if (issue3.type === "date")
+        message = `Date must be ${issue3.exact ? `exactly equal to ` : issue3.inclusive ? `greater than or equal to ` : `greater than `}${new Date(Number(issue3.minimum))}`;
       else
         message = "Invalid input";
       break;
     case ZodIssueCode.too_big:
-      if (issue2.type === "array")
-        message = `Array must contain ${issue2.exact ? `exactly` : issue2.inclusive ? `at most` : `less than`} ${issue2.maximum} element(s)`;
-      else if (issue2.type === "string")
-        message = `String must contain ${issue2.exact ? `exactly` : issue2.inclusive ? `at most` : `under`} ${issue2.maximum} character(s)`;
-      else if (issue2.type === "number")
-        message = `Number must be ${issue2.exact ? `exactly` : issue2.inclusive ? `less than or equal to` : `less than`} ${issue2.maximum}`;
-      else if (issue2.type === "bigint")
-        message = `BigInt must be ${issue2.exact ? `exactly` : issue2.inclusive ? `less than or equal to` : `less than`} ${issue2.maximum}`;
-      else if (issue2.type === "date")
-        message = `Date must be ${issue2.exact ? `exactly` : issue2.inclusive ? `smaller than or equal to` : `smaller than`} ${new Date(Number(issue2.maximum))}`;
+      if (issue3.type === "array")
+        message = `Array must contain ${issue3.exact ? `exactly` : issue3.inclusive ? `at most` : `less than`} ${issue3.maximum} element(s)`;
+      else if (issue3.type === "string")
+        message = `String must contain ${issue3.exact ? `exactly` : issue3.inclusive ? `at most` : `under`} ${issue3.maximum} character(s)`;
+      else if (issue3.type === "number")
+        message = `Number must be ${issue3.exact ? `exactly` : issue3.inclusive ? `less than or equal to` : `less than`} ${issue3.maximum}`;
+      else if (issue3.type === "bigint")
+        message = `BigInt must be ${issue3.exact ? `exactly` : issue3.inclusive ? `less than or equal to` : `less than`} ${issue3.maximum}`;
+      else if (issue3.type === "date")
+        message = `Date must be ${issue3.exact ? `exactly` : issue3.inclusive ? `smaller than or equal to` : `smaller than`} ${new Date(Number(issue3.maximum))}`;
       else
         message = "Invalid input";
       break;
@@ -7365,14 +7365,14 @@ var errorMap = (issue2, _ctx) => {
       message = `Intersection results could not be merged`;
       break;
     case ZodIssueCode.not_multiple_of:
-      message = `Number must be a multiple of ${issue2.multipleOf}`;
+      message = `Number must be a multiple of ${issue3.multipleOf}`;
       break;
     case ZodIssueCode.not_finite:
       message = "Number must be finite";
       break;
     default:
       message = _ctx.defaultError;
-      util.assertNever(issue2);
+      util.assertNever(issue3);
   }
   return { message };
 };
@@ -7416,7 +7416,7 @@ var makeIssue = (params) => {
 var EMPTY_PATH = [];
 function addIssueToContext(ctx, issueData) {
   const overrideMap = getErrorMap();
-  const issue2 = makeIssue({
+  const issue3 = makeIssue({
     issueData,
     data: ctx.data,
     path: ctx.path,
@@ -7431,7 +7431,7 @@ function addIssueToContext(ctx, issueData) {
       // then global default map
     ].filter((x) => !!x)
   });
-  ctx.common.issues.push(issue2);
+  ctx.common.issues.push(issue3);
 }
 var ParseStatus = class _ParseStatus {
   constructor() {
@@ -9389,9 +9389,9 @@ var ZodObject = class _ZodObject extends ZodType {
       ...this._def,
       unknownKeys: "strict",
       ...message !== void 0 ? {
-        errorMap: (issue2, ctx) => {
-          const defaultError = this._def.errorMap?.(issue2, ctx).message ?? ctx.defaultError;
-          if (issue2.code === "unrecognized_keys")
+        errorMap: (issue3, ctx) => {
+          const defaultError = this._def.errorMap?.(issue3, ctx).message ?? ctx.defaultError;
+          if (issue3.code === "unrecognized_keys")
             return {
               message: errorUtil.errToObj(message).message ?? defaultError
             };
@@ -11557,7 +11557,7 @@ var initializer = (inst, def) => {
 };
 var $ZodError = $constructor("$ZodError", initializer);
 var $ZodRealError = $constructor("$ZodError", initializer, { Parent: Error });
-function flattenError(error2, mapper = (issue2) => issue2.message) {
+function flattenError(error2, mapper = (issue3) => issue3.message) {
   const fieldErrors = {};
   const formErrors = [];
   for (const sub of error2.issues) {
@@ -11571,31 +11571,31 @@ function flattenError(error2, mapper = (issue2) => issue2.message) {
   return { formErrors, fieldErrors };
 }
 function formatError(error2, _mapper) {
-  const mapper = _mapper || function(issue2) {
-    return issue2.message;
+  const mapper = _mapper || function(issue3) {
+    return issue3.message;
   };
   const fieldErrors = { _errors: [] };
   const processError = (error3) => {
-    for (const issue2 of error3.issues) {
-      if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }));
-      } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues });
-      } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues });
-      } else if (issue2.path.length === 0) {
-        fieldErrors._errors.push(mapper(issue2));
+    for (const issue3 of error3.issues) {
+      if (issue3.code === "invalid_union" && issue3.errors.length) {
+        issue3.errors.map((issues) => processError({ issues }));
+      } else if (issue3.code === "invalid_key") {
+        processError({ issues: issue3.issues });
+      } else if (issue3.code === "invalid_element") {
+        processError({ issues: issue3.issues });
+      } else if (issue3.path.length === 0) {
+        fieldErrors._errors.push(mapper(issue3));
       } else {
         let curr = fieldErrors;
         let i = 0;
-        while (i < issue2.path.length) {
-          const el = issue2.path[i];
-          const terminal = i === issue2.path.length - 1;
+        while (i < issue3.path.length) {
+          const el = issue3.path[i];
+          const terminal = i === issue3.path.length - 1;
           if (!terminal) {
             curr[el] = curr[el] || { _errors: [] };
           } else {
             curr[el] = curr[el] || { _errors: [] };
-            curr[el]._errors.push(mapper(issue2));
+            curr[el]._errors.push(mapper(issue3));
           }
           curr = curr[el];
           i++;
@@ -13444,31 +13444,31 @@ var error = () => {
     jwt: "JWT",
     template_literal: "input"
   };
-  return (issue2) => {
-    switch (issue2.code) {
+  return (issue3) => {
+    switch (issue3.code) {
       case "invalid_type":
-        return `Invalid input: expected ${issue2.expected}, received ${parsedType(issue2.input)}`;
+        return `Invalid input: expected ${issue3.expected}, received ${parsedType(issue3.input)}`;
       case "invalid_value":
-        if (issue2.values.length === 1)
-          return `Invalid input: expected ${stringifyPrimitive(issue2.values[0])}`;
-        return `Invalid option: expected one of ${joinValues(issue2.values, "|")}`;
+        if (issue3.values.length === 1)
+          return `Invalid input: expected ${stringifyPrimitive(issue3.values[0])}`;
+        return `Invalid option: expected one of ${joinValues(issue3.values, "|")}`;
       case "too_big": {
-        const adj = issue2.inclusive ? "<=" : "<";
-        const sizing = getSizing(issue2.origin);
+        const adj = issue3.inclusive ? "<=" : "<";
+        const sizing = getSizing(issue3.origin);
         if (sizing)
-          return `Too big: expected ${issue2.origin ?? "value"} to have ${adj}${issue2.maximum.toString()} ${sizing.unit ?? "elements"}`;
-        return `Too big: expected ${issue2.origin ?? "value"} to be ${adj}${issue2.maximum.toString()}`;
+          return `Too big: expected ${issue3.origin ?? "value"} to have ${adj}${issue3.maximum.toString()} ${sizing.unit ?? "elements"}`;
+        return `Too big: expected ${issue3.origin ?? "value"} to be ${adj}${issue3.maximum.toString()}`;
       }
       case "too_small": {
-        const adj = issue2.inclusive ? ">=" : ">";
-        const sizing = getSizing(issue2.origin);
+        const adj = issue3.inclusive ? ">=" : ">";
+        const sizing = getSizing(issue3.origin);
         if (sizing) {
-          return `Too small: expected ${issue2.origin} to have ${adj}${issue2.minimum.toString()} ${sizing.unit}`;
+          return `Too small: expected ${issue3.origin} to have ${adj}${issue3.minimum.toString()} ${sizing.unit}`;
         }
-        return `Too small: expected ${issue2.origin} to be ${adj}${issue2.minimum.toString()}`;
+        return `Too small: expected ${issue3.origin} to be ${adj}${issue3.minimum.toString()}`;
       }
       case "invalid_format": {
-        const _issue = issue2;
+        const _issue = issue3;
         if (_issue.format === "starts_with") {
           return `Invalid string: must start with "${_issue.prefix}"`;
         }
@@ -13478,18 +13478,18 @@ var error = () => {
           return `Invalid string: must include "${_issue.includes}"`;
         if (_issue.format === "regex")
           return `Invalid string: must match pattern ${_issue.pattern}`;
-        return `Invalid ${Nouns[_issue.format] ?? issue2.format}`;
+        return `Invalid ${Nouns[_issue.format] ?? issue3.format}`;
       }
       case "not_multiple_of":
-        return `Invalid number: must be a multiple of ${issue2.divisor}`;
+        return `Invalid number: must be a multiple of ${issue3.divisor}`;
       case "unrecognized_keys":
-        return `Unrecognized key${issue2.keys.length > 1 ? "s" : ""}: ${joinValues(issue2.keys, ", ")}`;
+        return `Unrecognized key${issue3.keys.length > 1 ? "s" : ""}: ${joinValues(issue3.keys, ", ")}`;
       case "invalid_key":
-        return `Invalid key in ${issue2.origin}`;
+        return `Invalid key in ${issue3.origin}`;
       case "invalid_union":
         return "Invalid input";
       case "invalid_element":
-        return `Invalid value in ${issue2.origin}`;
+        return `Invalid value in ${issue3.origin}`;
       default:
         return `Invalid input`;
     }
@@ -15016,7 +15016,7 @@ var initializer2 = (inst, issues) => {
       // enumerable: false,
     },
     addIssue: {
-      value: (issue2) => inst.issues.push(issue2)
+      value: (issue3) => inst.issues.push(issue3)
       // enumerable: false,
     },
     addIssues: {
@@ -15480,11 +15480,11 @@ var ZodTransform = /* @__PURE__ */ $constructor("ZodTransform", (inst, def) => {
   $ZodTransform.init(inst, def);
   ZodType2.init(inst, def);
   inst._zod.parse = (payload, _ctx) => {
-    payload.addIssue = (issue2) => {
-      if (typeof issue2 === "string") {
-        payload.issues.push(util_exports.issue(issue2, payload.value, def));
+    payload.addIssue = (issue3) => {
+      if (typeof issue3 === "string") {
+        payload.issues.push(util_exports.issue(issue3, payload.value, def));
       } else {
-        const _issue = issue2;
+        const _issue = issue3;
         if (_issue.fatal)
           _issue.continue = false;
         _issue.code ?? (_issue.code = "custom");
@@ -15631,11 +15631,11 @@ function refine(fn, _params = {}) {
 }
 function superRefine(fn) {
   const ch = check((payload) => {
-    payload.addIssue = (issue2) => {
-      if (typeof issue2 === "string") {
-        payload.issues.push(util_exports.issue(issue2, payload.value, ch._zod.def));
+    payload.addIssue = (issue3) => {
+      if (typeof issue3 === "string") {
+        payload.issues.push(util_exports.issue(issue3, payload.value, ch._zod.def));
       } else {
-        const _issue = issue2;
+        const _issue = issue3;
         if (_issue.fatal)
           _issue.continue = false;
         _issue.code ?? (_issue.code = "custom");
@@ -21294,11 +21294,11 @@ var ClocknextApi = class {
   }
   /**
    * Send one request, retrying transient failures when the method is
-   * replay-safe (GET / PUT / DELETE). Returns the unwrapped `result`.
+   * replay-safe (GET / PUT / DELETE) or the request says so (`replaySafe`). Returns the unwrapped `result`.
    */
   async request(options) {
     const url = this.buildUrl(options.path, options.query);
-    const replaySafe = options.method === "GET" || options.method === "PUT" || options.method === "DELETE";
+    const replaySafe = options.replaySafe === true || options.method === "GET" || options.method === "PUT" || options.method === "DELETE";
     const maxAttempts = replaySafe ? MAX_ATTEMPTS : 1;
     let attempt = 0;
     while (true) {
@@ -21562,6 +21562,37 @@ var ClocknextApi = class {
         // one batch request; allow headroom
       });
     }
+  };
+  // --- Signals (read only) ---------------------------------------------------
+  signals = {
+    /**
+     * `GET /api/v1/signal/list` — one page of the Signal Log (SE-561). The
+     * edge serves it; the Payments host forwards it. Returns the API's
+     * `{ signals, nextCursor }` as is. Each `customFilters` entry is sent as
+     * its own `custom.<key>=<value>` parameter. An empty value is not sent.
+     */
+    list: (params = {}) => {
+      const query = {
+        status: params.status,
+        type: params.type,
+        customerId: params.customerId,
+        externalId: params.externalId,
+        from: params.from,
+        to: params.to,
+        cursor: params.cursor
+      };
+      for (const [key, value] of Object.entries(params.customFilters ?? {})) {
+        query[`custom.${key}`] = value;
+      }
+      return this.request({ method: "GET", path: "/api/v1/signal/list", query });
+    },
+    /**
+     * `POST /api/v1/signal/query` — one page (50) of groups of Success signals
+     * with the asked fields aggregated (SE-561). Same host and key as `list`.
+     * Returns the API's `{ groups, nextCursor }` as is. A POST that changes
+     * nothing, so a transient failure is retried like a GET.
+     */
+    query: (input = {}) => this.request({ method: "POST", path: "/api/v1/signal/query", body: input, replaySafe: true })
   };
   // --- Purchases -------------------------------------------------------------
   purchases = {
@@ -22918,6 +22949,198 @@ function registerSearchDocs(server) {
   );
 }
 
+// src/tools/signals.ts
+var BUILT_IN_TERMS = ["customer", "member", "model", "provider", "credit", "outcome", "unit", "composite"];
+var CUSTOM_PREFIX = "custom.";
+var CUSTOM_KEY_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
+var MAX_TERMS = 3;
+var DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+var SIGNAL_TYPES = ["WALLET", "CREDIT", "UNIT", "OUTCOME", "COMPOSITE"];
+var QUERY_FIELDS = [
+  "signals",
+  "providerCost",
+  "customerCost",
+  "creditsUsed",
+  "unitsUsed",
+  "outcomesUsed",
+  "compositesUsed"
+];
+var QUERY_FUNCTIONS = ["SUM", "AVG", "MIN", "MAX"];
+var QUERY_FILTER_KEYS = ["customerId", "externalId", "type", "from", "to"];
+var keyRule = (key) => `custom key "${key}" must be 1\u201364 letters, digits, _ . or -.`;
+var orList = (items) => `${items.slice(0, -1).join(", ")} or ${items[items.length - 1]}`;
+var issue2 = (ctx, message) => ctx.addIssue({ code: external_exports.ZodIssueCode.custom, message });
+function termRefusal(term) {
+  if (term.startsWith(CUSTOM_PREFIX)) {
+    const key = term.slice(CUSTOM_PREFIX.length);
+    return CUSTOM_KEY_PATTERN.test(key) ? null : keyRule(key);
+  }
+  if (!BUILT_IN_TERMS.includes(term)) {
+    return `groupBy term "${term}" is not known. Use customer, member, model, provider, credit, outcome, unit, composite or custom.<key>.`;
+  }
+  return null;
+}
+var groupBy = external_exports.array(external_exports.string()).superRefine((terms, ctx) => {
+  if (terms.length > MAX_TERMS) return issue2(ctx, `groupBy takes at most ${MAX_TERMS} terms.`);
+  const seen = /* @__PURE__ */ new Set();
+  for (const term of terms) {
+    const refusal = termRefusal(term);
+    if (refusal !== null) return issue2(ctx, refusal);
+    if (seen.has(term)) return issue2(ctx, `groupBy term "${term}" is sent twice.`);
+    seen.add(term);
+  }
+}).optional().describe(
+  [
+    "0\u20133 group-by terms. Built in: customer, member, model, provider, credit, outcome, unit, composite.",
+    "A custom field: custom.<key>, a key the signals send in their `custom` block (e.g. custom.workforce).",
+    "Left out or []: no grouping \u2014 one entry with `group: {}` and the totals of every matching signal."
+  ].join(" ")
+);
+var fields = external_exports.array(external_exports.union([external_exports.string(), external_exports.record(external_exports.string(), external_exports.string())])).min(1, "`fields` must be a list of 1 or more fields.").superRefine((entries, ctx) => {
+  const seen = /* @__PURE__ */ new Set();
+  for (const entry of entries) {
+    let name;
+    let fn = "SUM";
+    if (typeof entry === "string") {
+      name = entry;
+    } else if (Object.keys(entry).length === 1) {
+      [name] = Object.keys(entry);
+      fn = entry[name];
+    } else {
+      return issue2(ctx, 'Each entry of `fields` must be a field name, or one field with its function, e.g. { "creditsUsed": "AVG" }.');
+    }
+    if (!QUERY_FIELDS.includes(name)) {
+      return issue2(ctx, `Field "${name}" cannot be aggregated. Use ${orList(QUERY_FIELDS)}.`);
+    }
+    if (!QUERY_FUNCTIONS.includes(fn)) {
+      return issue2(ctx, `Function "${fn}" of ${name} is not known. Use ${orList(QUERY_FUNCTIONS)}.`);
+    }
+    if (seen.has(name)) return issue2(ctx, `Field "${name}" is sent twice.`);
+    seen.add(name);
+  }
+}).optional().describe(
+  [
+    `The fields to aggregate, in the order they come back. Each entry is a field name (its SUM) or an object with exactly one field and its function, e.g. { "creditsUsed": "AVG" }.`,
+    `Fields: ${QUERY_FIELDS.join(", ")}. Functions: ${QUERY_FUNCTIONS.join(", ")} (upper case). Each field at most once.`,
+    "Left out: every field with SUM."
+  ].join(" ")
+);
+var day = (which) => external_exports.string().regex(DAY_PATTERN, `\`${which}\` must be a date in the form YYYY-MM-DD.`).optional();
+var queryFilters = external_exports.object({
+  customerId: external_exports.string().optional().describe("Only this customer's signals (Clocknext customer id)."),
+  externalId: external_exports.string().optional().describe("Only this customer's signals, by your own external id. Ignored when customerId is sent. One no customer holds gives no groups."),
+  type: external_exports.preprocess((value) => typeof value === "string" ? value.toUpperCase() : value, external_exports.enum(SIGNAL_TYPES)).optional().describe("Only signals of this meter, any case: WALLET, CREDIT, UNIT, OUTCOME, COMPOSITE. OUTCOME is an outcome's steps and their completions."),
+  from: day("from").describe("First UTC day, YYYY-MM-DD. Default: 30 days ago."),
+  to: day("to").describe("Last UTC day, YYYY-MM-DD, included.")
+}).catchall(external_exports.unknown()).superRefine((filters, ctx) => {
+  for (const [name, value] of Object.entries(filters)) {
+    if (QUERY_FILTER_KEYS.includes(name)) continue;
+    if (!name.startsWith(CUSTOM_PREFIX)) return issue2(ctx, `Unknown filter \`${name}\`.`);
+    const key = name.slice(CUSTOM_PREFIX.length);
+    if (!CUSTOM_KEY_PATTERN.test(key)) return issue2(ctx, keyRule(key));
+    if (value !== void 0 && value !== null && typeof value !== "string") {
+      return issue2(ctx, `Filter \`${name}\` must be a text.`);
+    }
+  }
+}).transform(
+  (filters) => Object.fromEntries(
+    Object.entries(filters).filter(([name, value]) => !(name.startsWith(CUSTOM_PREFIX) && (value === "" || value === null || value === void 0)))
+  )
+).optional().describe(
+  [
+    'Applied before grouping. Besides the keys below, any number of "custom.<key>": "<value>" entries, e.g. { "custom.region": "eu" }:',
+    'exact and case-sensitive, not trimmed, all must match; the value is a text (a number or true/false as text: "5", "true"); an empty value counts as not sent.',
+    "A signal that did not send the key never matches. No status filter: Success signals only."
+  ].join(" ")
+);
+var customFilters = external_exports.record(external_exports.string(), external_exports.string()).superRefine((filters, ctx) => {
+  for (const key of Object.keys(filters)) {
+    if (!CUSTOM_KEY_PATTERN.test(key)) {
+      ctx.addIssue({ code: external_exports.ZodIssueCode.custom, message: keyRule(key) });
+      return;
+    }
+  }
+}).optional().describe(
+  [
+    'Custom field key (without "custom.") \u2192 the value it must equal, e.g. { "region": "eu", "workforce": "support" }.',
+    "Sent as custom.<key>=<value>. Exact and case-sensitive, not trimmed; all must match.",
+    'A number or true/false is matched as text ("5", "true"). An empty value counts as not sent.',
+    "Only Success signals ever match; a signal that did not send the key never matches."
+  ].join(" ")
+);
+function registerSignalTools(server, cnk) {
+  server.registerTool(
+    "clocknext_list_signals",
+    {
+      title: "Clocknext: list signals",
+      description: [
+        "Read the Signal Log (GET /api/v1/signal/list): the signals the product sent, newest first, 50 per page.",
+        "It never sends a signal and never changes a balance. It does not group: for totals per customer, model, custom field, \u2026 use clocknext_query_signals.",
+        "",
+        "Answer: `{ signals, nextCursor }`; each signal has id, createdAt, status (SUCCESS / PENDING / REJECTED), type, payload, and on PENDING / REJECTED rows `error` and `attempts`. Page on with `nextCursor`.",
+        "",
+        "Window: from / to are UTC days (YYYY-MM-DD, `to` included) on the time the signal was received; without them, the last 30 days."
+      ].join("\n"),
+      inputSchema: {
+        customFilters,
+        status: external_exports.enum(["SUCCESS", "PENDING", "REJECTED"]).optional().describe("Only signals with this status."),
+        type: external_exports.enum(SIGNAL_TYPES).optional().describe("Only signals of this meter. OUTCOME is an outcome's steps and their completions."),
+        customerId: external_exports.string().optional().describe("Only this customer's signals (Clocknext customer id)."),
+        externalId: external_exports.string().optional().describe("Only this customer's signals, by your own external id. Ignored when customerId is sent."),
+        from: day("from").describe("First UTC day, YYYY-MM-DD. Default: 30 days ago."),
+        to: day("to").describe("Last UTC day, YYYY-MM-DD, included. Default: no end."),
+        cursor: external_exports.string().optional().describe("`nextCursor` of the previous page.")
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true }
+    },
+    async (args) => {
+      try {
+        return jsonResult(await cnk.signals.list(args));
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+  server.registerTool(
+    "clocknext_query_signals",
+    {
+      title: "Clocknext: query signals",
+      description: [
+        "Group the Signal Log and aggregate it (POST /api/v1/signal/query): totals per customer, model, custom field, \u2026 of the signals the product sent.",
+        "It never sends a signal and never changes a balance. Success signals only (no status filter).",
+        "",
+        "- groupBy: 0\u20133 terms (customer, member, model, provider, credit, outcome, unit, composite, custom.<key>). None: one entry with `group: {}` and the totals of every matching signal.",
+        '- fields: each a field name (its SUM) or one field with its function, e.g. { "creditsUsed": "AVG" }. Functions SUM, AVG, MIN, MAX. Left out: every field with SUM.',
+        "  signals = number of signals; providerCost = provider cost; customerCost = customer cost; creditsUsed; unitsUsed; outcomesUsed = outcome completions; compositesUsed = composite completions.",
+        "  AVG / MIN / MAX count only the signals of that kind: providerCost the wallet, credit, outcome-step and unit signals; creditsUsed the credit signals; unitsUsed the unit signals; outcomesUsed and compositesUsed the completions (each 1); signals and customerCost every signal. A group with no such signal gives 0.",
+        '- filters: customerId / externalId, type, from / to and "custom.<key>" equals filters, applied before grouping.',
+        "- Up to 50 groups a page, sorted by customerCost, highest first (as asked when customerCost is in fields, e.g. its MAX; else the total customer cost), then by the terms. A group with no value for a term (null) always comes last, term by term. Page on with `cursor` = `nextCursor`.",
+        "",
+        "Answer: `{ groups, nextCursor }`; each entry is `group`, then the asked fields in the asked order:",
+        '  { "group": { "customer": { "id": "cus_123", "name": "Grok" }, "custom.chat_mode": "ask" }, "signals": 41, "providerCost": 0.35, "creditsUsed": 8.49, "customerCost": 0.02 }',
+        "`group` has exactly the requested terms, keyed as sent. customer, model, provider, credit, outcome, unit, composite \u2192 { id, name } (name null when Clocknext no longer has it; the whole term null when the signal had none). member \u2192 the member's email or null. custom.<key> \u2192 the value as text, null when the signal did not send the key.",
+        "",
+        "Window: from / to are UTC days (YYYY-MM-DD, `to` included) on the time the signal was received; without them, the last 30 days.",
+        'Example \u2014 "which workforce cost the most last month": groupBy ["custom.workforce"], filters from / to = the first and last day of last month; the first entry is the answer.'
+      ].join("\n"),
+      inputSchema: {
+        groupBy,
+        fields,
+        filters: queryFilters,
+        cursor: external_exports.string().optional().describe("`nextCursor` of the previous page.")
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true }
+    },
+    async (args) => {
+      try {
+        return jsonResult(await cnk.signals.query(args));
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+}
+
 // src/tools/whoami.ts
 function registerWhoami(server, cnk) {
   server.registerTool(
@@ -23042,7 +23265,7 @@ function registerWriteEnv(server) {
 // src/index.ts
 async function main() {
   const cnk = makeClient();
-  const server = new McpServer({ name: "clocknext", version: "0.14.3" });
+  const server = new McpServer({ name: "clocknext", version: "0.15.0" });
   registerWhoami(server, cnk);
   registerListModels(server, cnk);
   registerSearchDocs(server);
@@ -23051,6 +23274,7 @@ async function main() {
   registerCompositeTools(server, cnk);
   registerCreditRuleTools(server, cnk);
   registerCustomerTools(server, cnk);
+  registerSignalTools(server, cnk);
   registerAddModel(server, cnk);
   registerWriteEnv(server);
   await server.connect(new StdioServerTransport());

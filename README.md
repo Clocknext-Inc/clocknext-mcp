@@ -248,6 +248,8 @@ No manual config, no env vars, nothing to build.
 | `clocknext_add_model` | Enable a catalog model (autopriced); warns if it has no catalog price. |
 | `clocknext_get_customer_balances` | A customer's current wallet / credit / outcome / unit balances. |
 | `clocknext_get_customer_plan` | A customer's current active plan (from their purchase). |
+| `clocknext_list_signals` | Read the Signal Log; filter by custom fields. Read only. |
+| `clocknext_query_signals` | Totals per group of Success signals (`groupBy` customer, model, `custom.<key>`, …) with `fields` as SUM / AVG / MIN / MAX; filter by custom fields. Read only. |
 
 Plus catalogue CRUD (`create_plan` / `create_credit` / `create_outcome` /
 `create_unit` …), credit rules (`list_credit_rules`, `get_credit_rule`,
