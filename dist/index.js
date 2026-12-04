@@ -21146,7 +21146,7 @@ var StdioServerTransport = class {
 };
 
 // src/api.ts
-var DEFAULT_BASE_URL = "https://payments.clocknext.com";
+var DEFAULT_BASE_URL = "https://billing.clocknext.com";
 var DEFAULT_TIMEOUT_MS = 1e4;
 var MAX_ATTEMPTS = 5;
 var BASE_DELAY_MS = 200;
@@ -21732,6 +21732,9 @@ var mixerLine = external_exports.object({
   cachePct: external_exports.number().int().min(0).max(100).default(0).describe("Percent that are cache-READ tokens (whole number). Default 0."),
   cacheWritePct: external_exports.number().int().min(0).max(100).default(0).describe(
     "Percent that are cache-WRITE tokens (whole number). Default 0. Only for a model that has a cache-write price (cacheWritePrice in clocknext_list_models); must be 0 otherwise."
+  ),
+  tools: external_exports.record(external_exports.string().min(1), external_exports.number().min(0).max(1e9)).optional().describe(
+    `Optional. The provider tools one LLM call uses on this model, on average: tool key \u2192 average quantity per response, 0 to 1,000,000,000, decimals allowed (e.g. { web_search: 2 }). Keys are those of the help docs' "Tools a call used": OpenAI web_search, web_search_preview, file_search, file_search_storage, container_1g/4g/16g/64g, chatkit_storage; Claude (Anthropic) web_search, web_fetch (free), code_execution (minutes: 5 per request that runs code), session_runtime (Managed Agents minutes). Their cost, average \xD7 the model's tool price, is in the base price (gpt-5.4, 1M input tokens at $2.50/M and web_search: 2 \u2192 2.52; claude-sonnet-5-5, 1M input tokens at $2/M and code_execution: 5 \u2192 2.004166665). A key the model has no price for (a typo, or another provider's key) is refused by the server (400) and nothing is saved.`
   )
 }).refine(
   (l) => l.inputPct + l.outputPct + (l.cachePct ?? 0) + (l.cacheWritePct ?? 0) === 100,
@@ -21787,7 +21790,11 @@ async function computeMixerBase(cnk, lines) {
       input: line.inputPct,
       output: line.outputPct,
       cache: cachePct,
-      cacheWrite: cacheWritePct
+      cacheWrite: cacheWritePct,
+      // Sent as given; an empty map is no tools, so no key. The server prices
+      // them (GET /api/v1/models has no tool prices, so `basePrice` here is
+      // the token part only) and refuses a key the model has no price for.
+      ...line.tools && Object.keys(line.tools).length > 0 ? { tools: { ...line.tools } } : {}
     });
   }
   return { ok: true, basePrice, bundle };
@@ -22136,7 +22143,7 @@ function registerCatalogueTools(server, cnk) {
         "- Set useWalletForArrear:true to pay metered (ARREAR) usage from the plan's prepaid WALLET as it happens (one invoice/cycle, wallet may go negative) instead of a separate cycle-end arrear invoice. Requires >=1 ARREAR credit/outcome/unit/composite AND an ADVANCE WALLET component, or the backend rejects it (400).",
         "- FREE plans must be ADVANCE-only with no FLAT component, and never roll over.",
         "- A plan name already in use is refused (409). The currency is the workspace's primary currency (Settings \u2192 Organization \u2192 Currencies); it can't be chosen here.",
-        "- Creates a real, sellable plan \u2014 get pricing right first. Prefer the plan builder in the Clocknext product (https://payments.clocknext.com/plans); this is the fallback."
+        "- Creates a real, sellable plan \u2014 get pricing right first. Prefer the plan builder in the Clocknext product (https://billing.clocknext.com/plans); this is the fallback."
       ].join("\n"),
       update: [
         "Update a plan by id.",
@@ -22181,8 +22188,9 @@ function registerCatalogueTools(server, cnk) {
         "Rules:",
         "- Price is model-grounded: give the `models` mixer + `marginPercent`. The mixer is saved as the credit's model bundle and the server works out the base price and price-per-credit from the models' live prices. Never hand-typed.",
         "- Each mixer line's input/output/cache/cacheWrite shares must total 100; cacheWritePct only on a model with a cache-write price.",
+        "- A mixer line may add `tools`: the provider tools one call uses on average (e.g. { web_search: 2 }). Their cost is in the base price. A key the model has no price for is refused (400), nothing saved.",
         "- Enable the models you price against first (clocknext_add_model / _list_models).",
-        "- Prefer the credits builder in the Clocknext product (https://payments.clocknext.com/credits) \u2014 its live preview shows the price as you build it. This tool saves the same per-model mix, so the credit opens with its calculator filled in.",
+        "- Prefer the credits builder in the Clocknext product (https://billing.clocknext.com/credits) \u2014 its live preview shows the price as you build it. This tool saves the same per-model mix, so the credit opens with its calculator filled in.",
         "- A plan grants the credit via a CREDIT component referencing its id. A name or agentKey already in use is refused (409)."
       ].join("\n"),
       update: [
@@ -22191,6 +22199,7 @@ function registerCatalogueTools(server, cnk) {
         "Rules:",
         PARTIAL_UPDATE_RULE,
         "- Send `models` to re-price from a new mixer; leave it out to keep the current price (a new marginPercent is applied on top of the stored base price).",
+        "- `models` sent is the complete new mixer: a line sent without `tools` has none, so re-pricing without `tools` removes the tools the credit had (read them with clocknext_get_credit first).",
         "- Changing `agentKey` re-points which runtime signals map here \u2014 do it deliberately."
       ].join("\n"),
       archive: [
@@ -22225,8 +22234,9 @@ function registerCatalogueTools(server, cnk) {
         "Rules:",
         "- TWO kinds of agent key, both required and both unique org-wide, in separate namespaces: the outcome's own top-level `agentKey` (its identity), and each step's `agentKey` (what usage is reported against). Never reuse one as the other.",
         "- Price is model-grounded: each step's mixer is saved as its model bundle; the server works out each step's base cost from live model prices, sums them, then applies `marginPercent`. Never hand-typed.",
+        "- A step's mixer line may add `tools`: the provider tools one call uses on average. Their cost is in the step's base price. A key the model has no price for is refused (400), nothing saved.",
         "- Every step is an LLM step. A fixed-cost / non-LLM event (an upload, an export) is a UNIT, not an outcome step.",
-        "- Prefer the outcomes builder in the Clocknext product (https://payments.clocknext.com/outcomes); this is the fallback.",
+        "- Prefer the outcomes builder in the Clocknext product (https://billing.clocknext.com/outcomes); this is the fallback.",
         "- A plan grants it via an OUTCOME component referencing its id."
       ].join("\n"),
       update: [
@@ -22234,7 +22244,7 @@ function registerCatalogueTools(server, cnk) {
         "",
         "Rules:",
         PARTIAL_UPDATE_RULE,
-        "- Leave `steps` out and the steps are untouched. If you send it, it is the complete step list: an existing step keeps its id when you pass that `id` (from clocknext_get_outcome) or the same agentKey; leave `models` out on an existing step to keep its price; stored steps you leave out are removed.",
+        "- Leave `steps` out and the steps are untouched. If you send it, it is the complete step list: an existing step keeps its id when you pass that `id` (from clocknext_get_outcome) or the same agentKey; leave `models` out on an existing step to keep its price; stored steps you leave out are removed. A step's `models` sent is its complete new mixer: a line without `tools` has none, so this removes tools the step had.",
         "- Step agent keys are the runtime binding \u2014 change them deliberately."
       ].join("\n"),
       archive: [
@@ -22268,7 +22278,7 @@ function registerCatalogueTools(server, cnk) {
         "- Price it FLAT (single `flatPrice` per event, default 0) or tiered (pricingType SLAB or VOLUME with `tiers` \u2014 limits rising, and the last tier upTo:null).",
         "- Only a FLAT unit can go inside a composite.",
         "- Reported against a stable `agentKey`, matched exactly (case included) \u2014 its durable identity, unique org-wide (409 if taken).",
-        "- Prefer the units builder in the Clocknext product (https://payments.clocknext.com/units); this is the fallback.",
+        "- Prefer the units builder in the Clocknext product (https://billing.clocknext.com/units); this is the fallback.",
         "- A plan meters it via a UNIT component referencing its id."
       ].join("\n"),
       update: [
@@ -22500,7 +22510,7 @@ var condition = external_exports.object({
       "modelName \u2014 the model; `value` is an enabled model id from clocknext_list_models (e.g. 'gpt-4o'), never a display name.",
       "status \u2014 SUCCESS, FAILURE or PENDING.",
       "inputTokens / outputTokens / cacheTokens / totalTokens \u2014 numbers.",
-      "providedCost \u2014 what the call cost at the provider, in USD.",
+      "providedCost \u2014 what the call cost at the provider, in USD, tool cost (the signal's usage.tools) included.",
       "customerId \u2014 a customer id of this workspace (archived customers are allowed).",
       "custom.<key> \u2014 a key of the signal's `custom` object; needs valueType."
     ].join(" ")

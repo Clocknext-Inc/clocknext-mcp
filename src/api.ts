@@ -25,7 +25,7 @@
  * SDK's on purpose, so the tool files read the same as before.
  */
 
-const DEFAULT_BASE_URL = "https://payments.clocknext.com";
+const DEFAULT_BASE_URL = "https://billing.clocknext.com";
 const DEFAULT_TIMEOUT_MS = 10_000;
 const MAX_ATTEMPTS = 5;
 const BASE_DELAY_MS = 200;

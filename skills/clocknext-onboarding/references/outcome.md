@@ -29,7 +29,15 @@ event (an upload, an export), that's a [unit](unit.md) — **not** an outcome st
 > `agentKey` fails with a `400 ValidationError`.
 
 Each step is priced from its own mixer (same mechanics as a [credit](credit.md)); the tool sums
-the step base prices and applies the margin. A step that prices to **$0 is rejected** — give it
+the step base prices and applies the margin.
+
+**Bundle tools.** A step's mixer line may add `tools` (tool key → average quantity per response,
+0 to 1,000,000,000), as on a credit. The step's base price then includes Σ average × the model's
+tool price. A key the model has no price for (a typo, or a model of a provider with no tool prices) is a
+400 and nothing is saved. A step's `models` sent on update is its complete new mixer: lines
+without `tools` remove them. `clocknext_get_outcome` shows a line's `tools` only when it has
+tools.
+ A step that prices to **$0 is rejected** — give it
 real token usage, or model it as a [unit](unit.md) if it's a fixed-cost, non-LLM event.
 
 ## Pricing mechanics (verified)
@@ -48,9 +56,9 @@ Three steps, base costs **$0.10 + $0.05 + $0.15**, margin **25%**:
 Billing is **declared, never inferred**. At runtime the product advances steps by their
 `agentKey`, tying them to one workflow **run**, and marks the final signal complete:
 ```ts
-signals.outcome({ customerId, model, agentKey: "<step key>", tokens, runId, complete })  // SDK
+signals.outcome({ customerId, model, agentKey: "<step key>", tokens, runId, complete, tools })  // SDK; tools optional
 // or POST /api/v1/signal/outcome  { customerId, agentKey, runId, complete?,
-//                                   usage: { model, inputTokens, outputTokens, cacheTokens } }  (REST)
+//                                   usage: { model, inputTokens, outputTokens, cacheTokens, tools } }  (REST)
 ```
 - Signals with `complete: false` are **attached to the run but cost nothing**.
 - The signal carrying **`complete: true` closes the run and bills exactly `pricePerOutcome` once.**
@@ -60,6 +68,21 @@ signals.outcome({ customerId, model, agentKey: "<step key>", tokens, runId, comp
   is only ever opened, advanced and completed by the product's own SDK calls.
 
 So partial / abandoned runs are free; you're paid only for finished outcomes.
+
+**Provider tools (`usage.tools`).** When the call used provider tools (OpenAI web search, file
+search, containers…; Claude web search, code execution…), send them as
+`tools: { "<key>": quantity }` (SDK) / `usage.tools` (REST). Each key costs quantity × the
+model's tool price (USD per 1 unit), added to the step's `providedCost` (its provider cost).
+OpenAI and Claude models have tool prices today, with an Automatic or a Manual price. A key the model has no price for (an unknown key too: a typo such
+as `websearch`, or another provider's key)
+holds the **whole signal** `PENDING` with `error.type: "user_error"`, tokens included, and nothing is
+charged until it is retried. Its `error.message` names the model and the tool, and
+lists the model's tool keys: `Model "…" has no price for the tool "…". Its tools are: …`.
+A tool key has 1 to 64 characters, and only letters `A`–`Z` and `a`–`z`, digits, `_`, `-` and
+`.`. Any other key is a `400` (an emoji, a non-Latin letter or a space, for example), and the
+signal is not taken.
+Keys, units and prices: the help docs' quickstart, "Tools a call used". The Claude keys and the code execution rule:
+[`code-metering.md`](code-metering.md).
 
 ## In a plan
 Granted via an **OUTCOME component** referencing the outcome id:
