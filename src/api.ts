@@ -414,12 +414,15 @@ export class ClocknextApi {
 
   // --- Catalogue: credits / outcomes / units / plans / composites ----------
 
-  readonly credits = this.catalogue("/api/v1/credits", "credits", "credit");
-  readonly outcomes = this.catalogue("/api/v1/outcomes", "outcomes", "outcome");
-  readonly units = this.catalogue("/api/v1/units", "units", "unit");
+  readonly credits = { ...this.catalogue("/api/v1/credits", "credits", "credit"), ...this.privateEntitlement("/api/v1/credits") };
+  readonly outcomes = { ...this.catalogue("/api/v1/outcomes", "outcomes", "outcome"), ...this.privateEntitlement("/api/v1/outcomes") };
+  readonly units = { ...this.catalogue("/api/v1/units", "units", "unit"), ...this.privateEntitlement("/api/v1/units") };
   readonly plans = this.catalogue("/api/v1/plans", "plans", "plan");
   /** Composites have no DELETE on the API — retire one by archiving it. */
-  readonly composites = this.catalogue("/api/v1/composites", "composites", "composite");
+  readonly composites = {
+    ...this.catalogue("/api/v1/composites", "composites", "composite"),
+    ...this.privateEntitlement("/api/v1/composites"),
+  };
 
   /**
    * Credit rules of one credit (SE-562), by the credit's id. No DELETE: a rule
@@ -522,6 +525,35 @@ export class ClocknextApi {
           path: `${idPath(basePath, id)}/${action}`,
         });
         return result[itemKey];
+      },
+    };
+  }
+
+  /**
+   * Customer entitlements (SE-622): a PRIVATE credit / outcome / unit /
+   * composite given to one customer. Every call here can raise or void an
+   * invoice and may charge a saved card, so it gets the same 60s headroom as a
+   * purchase: a timeout would report failure for a write that DID go through.
+   * None is retried (all POST).
+   */
+  private privateEntitlement(basePath: string) {
+    const timeoutMs = 60_000;
+    return {
+      /** `POST <base>` with `customer` — answers the whole result:
+       *  `{ created, <item>, purchase, invoice }` (not only the item). */
+      createWithCustomer: (input: unknown): Promise<Record<string, unknown>> => {
+        return this.request<Record<string, unknown>>({ method: "POST", path: basePath, body: input, timeoutMs });
+      },
+
+      /** `POST <base>/:id/customer` → `{ entitlement, purchase, invoice }`
+       *  (`invoice` null for a metered add). */
+      addCustomer: (id: string, input: Record<string, unknown>): Promise<unknown> => {
+        return this.request({ method: "POST", path: `${idPath(basePath, id)}/customer`, body: input, timeoutMs });
+      },
+
+      /** `POST <base>/:id/customer/remove` (no body) → `{ entitlement, subscription }`. */
+      removeCustomer: (id: string): Promise<unknown> => {
+        return this.request({ method: "POST", path: `${idPath(basePath, id)}/customer/remove`, timeoutMs });
       },
     };
   }

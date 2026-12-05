@@ -21414,12 +21414,15 @@ var ClocknextApi = class {
     }
   };
   // --- Catalogue: credits / outcomes / units / plans / composites ----------
-  credits = this.catalogue("/api/v1/credits", "credits", "credit");
-  outcomes = this.catalogue("/api/v1/outcomes", "outcomes", "outcome");
-  units = this.catalogue("/api/v1/units", "units", "unit");
+  credits = { ...this.catalogue("/api/v1/credits", "credits", "credit"), ...this.privateEntitlement("/api/v1/credits") };
+  outcomes = { ...this.catalogue("/api/v1/outcomes", "outcomes", "outcome"), ...this.privateEntitlement("/api/v1/outcomes") };
+  units = { ...this.catalogue("/api/v1/units", "units", "unit"), ...this.privateEntitlement("/api/v1/units") };
   plans = this.catalogue("/api/v1/plans", "plans", "plan");
   /** Composites have no DELETE on the API — retire one by archiving it. */
-  composites = this.catalogue("/api/v1/composites", "composites", "composite");
+  composites = {
+    ...this.catalogue("/api/v1/composites", "composites", "composite"),
+    ...this.privateEntitlement("/api/v1/composites")
+  };
   /**
    * Credit rules of one credit (SE-562), by the credit's id. No DELETE: a rule
    * is turned off with `isActive: false`. `create` / `update` answer the rule
@@ -21513,6 +21516,32 @@ var ClocknextApi = class {
           path: `${idPath(basePath, id)}/${action}`
         });
         return result[itemKey];
+      }
+    };
+  }
+  /**
+   * Customer entitlements (SE-622): a PRIVATE credit / outcome / unit /
+   * composite given to one customer. Every call here can raise or void an
+   * invoice and may charge a saved card, so it gets the same 60s headroom as a
+   * purchase: a timeout would report failure for a write that DID go through.
+   * None is retried (all POST).
+   */
+  privateEntitlement(basePath) {
+    const timeoutMs = 6e4;
+    return {
+      /** `POST <base>` with `customer` — answers the whole result:
+       *  `{ created, <item>, purchase, invoice }` (not only the item). */
+      createWithCustomer: (input) => {
+        return this.request({ method: "POST", path: basePath, body: input, timeoutMs });
+      },
+      /** `POST <base>/:id/customer` → `{ entitlement, purchase, invoice }`
+       *  (`invoice` null for a metered add). */
+      addCustomer: (id, input) => {
+        return this.request({ method: "POST", path: `${idPath(basePath, id)}/customer`, body: input, timeoutMs });
+      },
+      /** `POST <base>/:id/customer/remove` (no body) → `{ entitlement, subscription }`. */
+      removeCustomer: (id) => {
+        return this.request({ method: "POST", path: `${idPath(basePath, id)}/customer/remove`, timeoutMs });
       }
     };
   }
@@ -21688,6 +21717,130 @@ function registerAddModel(server, cnk) {
       }
     }
   );
+}
+
+// src/tools/customer-entitlements.ts
+var customerLineShape = {
+  customerId: external_exports.string().min(1).optional().describe("The Clocknext customer id (from clocknext_list_customers). Pass this or externalId."),
+  externalId: external_exports.string().min(1).optional().describe("Your own id for the customer (the customer's externalId), instead of customerId."),
+  billingMode: external_exports.enum(["ADVANCE", "ARREAR"]).describe(
+    "ADVANCE: the customer pays quantity \xD7 the entitlement's price at the start of each cycle (an invoice is raised at once). ARREAR (Metered): billed at the end of each cycle for what was used."
+  ),
+  quantity: external_exports.number().int().positive().optional().describe("REQUIRED for ADVANCE: the quantity granted each cycle, a whole number above 0. Not allowed for ARREAR."),
+  rollover: external_exports.boolean().optional().describe("ADVANCE only: carry what's left this cycle into the next one. Default false. Not allowed for ARREAR.")
+};
+function checkCustomerLine(line) {
+  if (!line.customerId && !line.externalId) {
+    return "Name the customer: pass customerId (from clocknext_list_customers) or externalId.";
+  }
+  if (line.billingMode === "ADVANCE") {
+    if (line.quantity === void 0) {
+      return "An ADVANCE line needs `quantity`: the quantity granted each cycle, a whole number above 0.";
+    }
+    return null;
+  }
+  if (line.quantity !== void 0) return "A metered (ARREAR) line has no `quantity`. Leave it out.";
+  if (line.rollover !== void 0) return "A metered (ARREAR) line has no `rollover`. Leave it out.";
+  return null;
+}
+function lineBody(line) {
+  const out = {};
+  for (const [key, value] of Object.entries(line)) {
+    if (value !== void 0) out[key] = value;
+  }
+  return out;
+}
+var privateCreateShape = {
+  private: external_exports.boolean().optional().describe(
+    "true makes this a PRIVATE entitlement: for ONE customer only, never on a plan. Default false. Can't be changed after the create."
+  ),
+  customer: external_exports.object(customerLineShape).optional().describe(
+    "Optional: give the new private entitlement to one customer at once. Needs `private: true` (else nothing is made). The customer must have a running subscription; if the customer can't be added, the whole create is refused and nothing is made. ADVANCE needs `quantity` and raises a real invoice at once (\u26D4 ask the user first, in a question of its own); ARREAR is metered. Leave it out to make the entitlement only, and give it later with clocknext_add_customer_to_<type>."
+  )
+};
+var PRIVATE_CREATE_RULES = [
+  "- `private: true` makes it for ONE customer only \u2014 it never goes on a plan, and it can't be made public later. Use it for a deal one customer has that the plans don't.",
+  "- `customer` (needs `private: true`) gives it to that customer at once, as one more line on their running subscription: ADVANCE (needs `quantity`; raises a real invoice of quantity \xD7 price at once \u2014 \u26D4 ask the user first, in a question of its own) or ARREAR (metered). If the customer can't be added (e.g. no running subscription), nothing is made. The answer then also has `purchase` and `invoice` (null when metered)."
+];
+function privateCreateFields(args) {
+  const isPrivate = args.private;
+  const customer = args.customer;
+  const fields = {};
+  if (isPrivate !== void 0) fields.private = isPrivate;
+  if (customer !== void 0) {
+    if (isPrivate !== true) {
+      return { error: "`customer` needs `private: true`. Only a private entitlement is given to one customer. Nothing was made." };
+    }
+    const wrong = checkCustomerLine(customer);
+    if (wrong) return { error: `customer: ${wrong} Nothing was made.` };
+    fields.customer = lineBody(customer);
+  }
+  return { fields };
+}
+function registerCustomerEntitlementTools(server, cnk) {
+  const kinds = [
+    { kind: "credit", label: "credit", list: "clocknext_list_credits", api: cnk.credits },
+    { kind: "outcome", label: "outcome", list: "clocknext_list_outcomes", api: cnk.outcomes },
+    { kind: "unit", label: "unit", list: "clocknext_list_units", api: cnk.units },
+    { kind: "composite", label: "composite", list: "clocknext_list_composites", api: cnk.composites }
+  ];
+  for (const { kind, label, list, api } of kinds) {
+    server.registerTool(
+      `clocknext_add_customer_to_${kind}`,
+      {
+        title: `Clocknext: give a private ${label} to a customer`,
+        description: [
+          `Give a PRIVATE ${label} to ONE customer: it is added to that customer's running subscription as one more line. Returns \`entitlement\` (status PENDING until an advance invoice is paid, else ACTIVE), \`purchase\` (kind CUSTOMER_ENTITLEMENT) and \`invoice\` (null when metered).`,
+          "",
+          "Rules:",
+          "- \u26D4 ADVANCE raises a REAL invoice of quantity \xD7 price at once (real money on a live org). It is paid from the customer's invoice balance first, then charged to their saved card when auto-payment is on. Only call this after the user approved this exact add (customer, billing mode, quantity, amount) in a question asked ALONE \u2014 never bundled, never inferred from an earlier yes.",
+          "- ADVANCE needs `quantity` (whole, above 0) and may set `rollover`; ARREAR (metered) takes neither and bills what was used at the end of each cycle.",
+          `- Only a private ${label} can be given (make one with clocknext_create_${kind} and \`private: true\`; ids from ${list}). It must not be archived, and only one customer at a time can hold it \u2014 remove the current holder first.`,
+          "- The customer needs a running subscription (not on a free plan, not on hold, not ending).",
+          `- To end it, use clocknext_remove_customer_from_${kind}.`
+        ].join("\n"),
+        inputSchema: {
+          id: external_exports.string().min(1).describe(`The private ${label}'s id (from ${list}).`),
+          ...customerLineShape
+        },
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }
+      },
+      async ({ id, ...line }) => {
+        const wrong = checkCustomerLine(line);
+        if (wrong) return errorResult(wrong);
+        try {
+          return jsonResult(await api.addCustomer(id, lineBody(line)));
+        } catch (err) {
+          return errorResult(errMsg(err));
+        }
+      }
+    );
+    server.registerTool(
+      `clocknext_remove_customer_from_${kind}`,
+      {
+        title: `Clocknext: remove the customer from a private ${label}`,
+        description: [
+          `Remove the customer who holds a private ${label}. It ends at once and the customer stops being billed for it. Returns \`entitlement\` (status REMOVED) and the customer's \`subscription\` (may be null).`,
+          "",
+          "Rules:",
+          "- \u26D4 Changes what a real customer is billed and can't be undone (giving it back is a new add, with a new invoice for ADVANCE). Only call this after the user approved removing this exact customer in a question asked ALONE.",
+          "- Metered (ARREAR): the usage up to now is still billed at the end of the cycle.",
+          "- ADVANCE: the unused balance is written off \u2014 no refund. If its invoice is still unpaid, that invoice is voided.",
+          "- Refused (409) when nobody holds it, or (ADVANCE) when a package adds to the same entitlement for this customer \u2014 remove the package first.",
+          `- The ${label} itself stays; give it to a customer again with clocknext_add_customer_to_${kind}.`
+        ].join("\n"),
+        inputSchema: { id: external_exports.string().min(1).describe(`The private ${label}'s id (from ${list}).`) },
+        annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }
+      },
+      async ({ id }) => {
+        try {
+          return jsonResult(await api.removeCustomer(id));
+        } catch (err) {
+          return errorResult(errMsg(err));
+        }
+      }
+    );
+  }
 }
 
 // src/tools/catalogue.ts
@@ -21883,7 +22036,7 @@ function definedOnly(args) {
   return out;
 }
 function registerCrud(server, opts) {
-  const { resource, plural, api, input, desc, priceCreate, priceUpdate } = opts;
+  const { resource, plural, api, input, desc, priceCreate, priceUpdate, privateOnCreate } = opts;
   server.registerTool(
     `clocknext_list_${plural}`,
     {
@@ -21930,16 +22083,27 @@ function registerCrud(server, opts) {
     {
       title: `Clocknext: create ${resource}`,
       description: desc.create,
-      inputSchema: input,
+      inputSchema: privateOnCreate ? { ...input, ...privateCreateShape } : input,
       annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: true }
     },
     async (args) => {
       try {
-        let payload = definedOnly(args);
+        let extra = {};
+        if (privateOnCreate) {
+          const fields = privateCreateFields(args);
+          if ("error" in fields) return errorResult(fields.error);
+          extra = fields.fields;
+        }
+        const { private: _private, customer: _customer, ...rest } = args;
+        let payload = definedOnly(rest);
         if (priceCreate) {
-          const priced = await priceCreate(args);
+          const priced = await priceCreate(rest);
           if ("error" in priced) return errorResult(priced.error);
           payload = priced;
+        }
+        payload = { ...payload, ...extra };
+        if (payload.customer !== void 0 && api.createWithCustomer) {
+          return jsonResult(await api.createWithCustomer(payload));
         }
         const res = await api.create(payload);
         return jsonResult(res ?? { ok: true });
@@ -22143,14 +22307,16 @@ function registerCatalogueTools(server, cnk) {
       get: (id) => cnk.credits.get(id),
       create: (i) => cnk.credits.create(i),
       update: (id, i) => cnk.credits.update(id, i),
-      setActive: (id, a) => cnk.credits.setActive(id, a)
+      setActive: (id, a) => cnk.credits.setActive(id, a),
+      createWithCustomer: (i) => cnk.credits.createWithCustomer(i)
     },
+    privateOnCreate: true,
     input: creditInput,
     priceCreate: (args) => creditBody(cnk, args, true),
     priceUpdate: (args) => creditBody(cnk, args, false),
     desc: {
       list: "List the organisation's credit types (id, name, agentKey, price, model bundle, active). Find a credit id to reference from a plan's CREDIT component.",
-      get: "Get one credit type's configuration by id \u2014 name, agentKey, description, pricing (base price, margin, price per credit, model bundle) and active state. Usage figures aren't returned.",
+      get: "Get one credit type's configuration by id \u2014 name, agentKey, description, pricing (base price, margin, price per credit, model bundle), active state, and `private` with `customer` (who holds a private one, or null). Usage figures aren't returned.",
       create: [
         "Create a credit \u2014 a token-metered entitlement your product draws down against its `agentKey`.",
         "",
@@ -22160,7 +22326,8 @@ function registerCatalogueTools(server, cnk) {
         "- A mixer line may add `tools`: the provider tools one call uses on average (e.g. { web_search: 2 }). Their cost is in the base price. A key the model has no price for is refused (400), nothing saved.",
         "- Enable the models you price against first (clocknext_add_model / _list_models).",
         "- Prefer the credits builder in the Clocknext product (https://billing.clocknext.com/credits) \u2014 its live preview shows the price as you build it. This tool saves the same per-model mix, so the credit opens with its calculator filled in.",
-        "- A plan grants the credit via a CREDIT component referencing its id. A name or agentKey already in use is refused (409)."
+        "- A plan grants the credit via a CREDIT component referencing its id. A name or agentKey already in use is refused (409).",
+        ...PRIVATE_CREATE_RULES
       ].join("\n"),
       update: [
         "Update a credit by id.",
@@ -22189,14 +22356,16 @@ function registerCatalogueTools(server, cnk) {
       get: (id) => cnk.outcomes.get(id),
       create: (i) => cnk.outcomes.create(i),
       update: (id, i) => cnk.outcomes.update(id, i),
-      setActive: (id, a) => cnk.outcomes.setActive(id, a)
+      setActive: (id, a) => cnk.outcomes.setActive(id, a),
+      createWithCustomer: (i) => cnk.outcomes.createWithCustomer(i)
     },
+    privateOnCreate: true,
     input: outcomeInput,
     priceCreate: (args) => outcomeBody(cnk, args, true),
     priceUpdate: (args) => outcomeBody(cnk, args, false),
     desc: {
       list: "List the organisation's outcome types (id, name, base price, price, active). Find an outcome id to reference from a plan's OUTCOME component.",
-      get: "Get one outcome type's configuration by id \u2014 name, agentKey, pricing, active state and every step (id, name, agentKey, order, base price, model bundle). Usage figures aren't returned.",
+      get: "Get one outcome type's configuration by id \u2014 name, agentKey, pricing, active state, every step (id, name, agentKey, order, base price, model bundle), and `private` with `customer` (who holds a private one, or null). Usage figures aren't returned.",
       create: [
         "Create an outcome \u2014 a multi-step LLM deliverable billed per COMPLETED outcome. Each of the 1\u201350 `steps` has its own `agentKey` and model mixer.",
         "",
@@ -22206,7 +22375,8 @@ function registerCatalogueTools(server, cnk) {
         "- A step's mixer line may add `tools`: the provider tools one call uses on average. Their cost is in the step's base price. A key the model has no price for is refused (400), nothing saved.",
         "- Every step is an LLM step. A fixed-cost / non-LLM event (an upload, an export) is a UNIT, not an outcome step.",
         "- Prefer the outcomes builder in the Clocknext product (https://billing.clocknext.com/outcomes); this is the fallback.",
-        "- A plan grants it via an OUTCOME component referencing its id."
+        "- A plan grants it via an OUTCOME component referencing its id.",
+        ...PRIVATE_CREATE_RULES
       ].join("\n"),
       update: [
         "Update an outcome by id.",
@@ -22234,12 +22404,14 @@ function registerCatalogueTools(server, cnk) {
       get: (id) => cnk.units.get(id),
       create: (i) => cnk.units.create(i),
       update: (id, i) => cnk.units.update(id, i),
-      setActive: (id, a) => cnk.units.setActive(id, a)
+      setActive: (id, a) => cnk.units.setActive(id, a),
+      createWithCustomer: (i) => cnk.units.createWithCustomer(i)
     },
+    privateOnCreate: true,
     input: unitInput,
     desc: {
       list: "List the organisation's unit types (id, name, pricing type, active). Find a unit id to reference from a plan's UNIT component.",
-      get: "Get one unit type's configuration by id \u2014 name, agentKey, pricing type, flat price or tiers, and active state. Usage figures aren't returned.",
+      get: "Get one unit type's configuration by id \u2014 name, agentKey, pricing type, flat price or tiers, active state, and `private` with `customer` (who holds a private one, or null). Usage figures aren't returned.",
       create: [
         "Create a unit \u2014 a metered usage unit for FIXED-COST / non-LLM events (an upload, an export, a seat): one event = one unit, no tokens.",
         "",
@@ -22248,7 +22420,8 @@ function registerCatalogueTools(server, cnk) {
         "- Only a FLAT unit can go inside a composite.",
         "- Reported against a stable `agentKey`, matched exactly (case included) \u2014 its durable identity, unique org-wide (409 if taken).",
         "- Prefer the units builder in the Clocknext product (https://billing.clocknext.com/units); this is the fallback.",
-        "- A plan meters it via a UNIT component referencing its id."
+        "- A plan meters it via a UNIT component referencing its id.",
+        ...PRIVATE_CREATE_RULES
       ].join("\n"),
       update: [
         "Update a unit by id.",
@@ -22315,7 +22488,10 @@ function registerCompositeTools(server, cnk) {
         "- `price` is what ONE occurrence costs once a plan sells this. Creating a composite CHARGES NOBODY: an invoice is built from plan components, never from a catalogue entry.",
         "- To actually bill it, add it to a plan with clocknext_create_plan / clocknext_update_plan as a line of type COMPOSITE, passing the id this tool returns as `compositeId`, plus a billingMode and, for ADVANCE, a quantity \u2014 that quantity is a prepaid pool of slots shared across the wrapped items. Tell the user this second step is required, or they will wonder why a composite they created bills nothing.",
         "- It can be changed later with clocknext_update_composite \u2014 but renaming `refId` cuts live traffic over at once (signals still sending the old tag go untagged, silently), so get refId right first time.",
-        "- A name or refId already in use is refused (409)."
+        "- A name or refId already in use is refused (409).",
+        ...PRIVATE_CREATE_RULES.map(
+          (rule) => rule.replace("it never goes on a plan", "it never goes on a plan, so it bills only through the customer it is given to")
+        )
       ].join("\n"),
       inputSchema: {
         name: external_exports.string().min(1).max(80).describe("Human-readable name, e.g. 'Voice AI call'."),
@@ -22328,7 +22504,8 @@ function registerCompositeTools(server, cnk) {
         description: external_exports.string().max(400).optional().describe("Optional note about what this bundle represents."),
         creditIds: external_exports.array(external_exports.string()).optional().describe("Credit ids to restrict this composite to (from clocknext_list_credits)."),
         outcomeIds: external_exports.array(external_exports.string()).optional().describe("Outcome ids to restrict this composite to (from clocknext_list_outcomes)."),
-        unitIds: external_exports.array(external_exports.string()).optional().describe("Unit ids to restrict this composite to (from clocknext_list_units).")
+        unitIds: external_exports.array(external_exports.string()).optional().describe("Unit ids to restrict this composite to (from clocknext_list_units)."),
+        ...privateCreateShape
       },
       annotations: {
         readOnlyHint: false,
@@ -22337,7 +22514,10 @@ function registerCompositeTools(server, cnk) {
         openWorldHint: true
       }
     },
-    async ({ name, refId, price, description, creditIds, outcomeIds, unitIds }) => {
+    async (args) => {
+      const { name, refId, price, description, creditIds, outcomeIds, unitIds } = args;
+      const extra = privateCreateFields(args);
+      if ("error" in extra) return errorResult(extra.error);
       const total = (creditIds?.length ?? 0) + (outcomeIds?.length ?? 0) + (unitIds?.length ?? 0);
       if (total === 0) {
         return errorResult(
@@ -22345,19 +22525,20 @@ function registerCompositeTools(server, cnk) {
         );
       }
       try {
-        return jsonResult(
-          await cnk.composites.create({
-            name,
-            refId,
-            price,
-            ...description ? { description } : {},
-            entitlements: {
-              ...creditIds?.length ? { creditIds } : {},
-              ...outcomeIds?.length ? { outcomeIds } : {},
-              ...unitIds?.length ? { unitIds } : {}
-            }
-          })
-        );
+        const body = {
+          name,
+          refId,
+          price,
+          ...description ? { description } : {},
+          entitlements: {
+            ...creditIds?.length ? { creditIds } : {},
+            ...outcomeIds?.length ? { outcomeIds } : {},
+            ...unitIds?.length ? { unitIds } : {}
+          },
+          ...extra.fields
+        };
+        if (extra.fields.customer !== void 0) return jsonResult(await cnk.composites.createWithCustomer(body));
+        return jsonResult(await cnk.composites.create(body));
       } catch (err) {
         return errorResult(errMsg(err));
       }
@@ -22367,7 +22548,7 @@ function registerCompositeTools(server, cnk) {
     "clocknext_get_composite",
     {
       title: "Clocknext: get composite",
-      description: "Get one composite in full by id \u2014 name, refId, price, description, active state, and the credits / outcomes / units it wraps (with their agentKeys).",
+      description: "Get one composite in full by id \u2014 name, refId, price, description, active state, the credits / outcomes / units it wraps (with their agentKeys), and `private` with `customer` (who holds a private one, or null).",
       inputSchema: { id: external_exports.string().describe("The composite id (from clocknext_list_composites).") },
       annotations: { readOnlyHint: true, openWorldHint: true }
     },
@@ -23060,6 +23241,7 @@ async function main() {
   registerCatalogueTools(server, cnk);
   registerCompositeTools(server, cnk);
   registerCreditRuleTools(server, cnk);
+  registerCustomerEntitlementTools(server, cnk);
   registerCustomerTools(server, cnk);
   registerAddModel(server, cnk);
   registerWriteEnv(server);

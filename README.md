@@ -251,9 +251,12 @@ No manual config, no env vars, nothing to build.
 
 Plus catalogue CRUD (`create_plan` / `create_credit` / `create_outcome` /
 `create_unit` …), credit rules (`list_credit_rules`, `get_credit_rule`,
-`create_credit_rule`, `update_credit_rule`), customer tools (`create_customer`, `create_purchase`,
-`bulk_import_customers`), and the docs tools (`search_docs`, `get_doc`). Run
-`/mcp` to see the full list.
+`create_credit_rule`, `update_credit_rule`), private entitlements for one
+customer (`create_credit` / `_outcome` / `_unit` / `_composite` with `private`
+and `customer`, `add_customer_to_credit` / `_outcome` / `_unit` / `_composite`,
+`remove_customer_from_credit` / `_outcome` / `_unit` / `_composite`), customer
+tools (`create_customer`, `create_purchase`, `bulk_import_customers`), and the
+docs tools (`search_docs`, `get_doc`). Run `/mcp` to see the full list.
 
 A typical agent flow: `whoami` → `list_models` → `get_customer_plan` (confirm
 the plan, and that every model and agent key the code will send resolves) → run
