@@ -222,6 +222,51 @@ export interface CreateCompositeInput {
   };
 }
 
+/** Query of `GET /api/v1/signal/list` (SE-561). Every field is optional.
+ *  It takes no `groupBy` (grouping is `POST /api/v1/signal/query`). */
+export interface SignalListParams {
+  /** Custom field key (without `custom.`) → the exact value it must equal. */
+  customFilters?: Record<string, string>;
+  status?: "SUCCESS" | "PENDING" | "REJECTED";
+  type?: "WALLET" | "CREDIT" | "UNIT" | "OUTCOME" | "COMPOSITE";
+  customerId?: string;
+  externalId?: string;
+  /** `YYYY-MM-DD`, a UTC day. */
+  from?: string;
+  /** `YYYY-MM-DD`, a UTC day, included. */
+  to?: string;
+  /** `nextCursor` of the previous page. */
+  cursor?: string;
+}
+
+/** A field `POST /api/v1/signal/query` can aggregate. */
+export type SignalQueryField =
+  | "signals"
+  | "providerCost"
+  | "customerCost"
+  | "creditsUsed"
+  | "unitsUsed"
+  | "outcomesUsed"
+  | "compositesUsed";
+
+/** How a field is aggregated. Upper case only. */
+export type SignalQueryFunction = "SUM" | "AVG" | "MIN" | "MAX";
+
+/** Body of `POST /api/v1/signal/query` (SE-561). Every key is optional. */
+export interface SignalQueryInput {
+  /** 0–3 terms: customer, member, model, provider, credit, outcome, unit,
+   *  composite or `custom.<key>`. Left out or `[]` = one group of every signal. */
+  groupBy?: string[];
+  /** Each entry: a field name (its SUM) or `{ field: function }` with exactly
+   *  one key. Left out = every field with SUM. */
+  fields?: (SignalQueryField | Partial<Record<SignalQueryField, SignalQueryFunction>>)[];
+  /** customerId / externalId, type, from / to (`YYYY-MM-DD`, UTC days) and any
+   *  number of `"custom.<key>": "<value>"` equals filters (text only). */
+  filters?: Record<string, string | undefined>;
+  /** `nextCursor` of the previous page. */
+  cursor?: string;
+}
+
 type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
 export interface RequestOptions {
@@ -232,6 +277,9 @@ export interface RequestOptions {
   query?: Record<string, string | number | undefined>;
   /** JSON body. Omit for bodyless requests. */
   body?: unknown;
+  /** Retry a transient failure like a GET, for a POST that changes nothing
+   *  (`POST /api/v1/signal/query`). Leave unset on every write. */
+  replaySafe?: boolean;
   /** Overrides the default 10s timeout (e.g. a slow bulk import). */
   timeoutMs?: number;
 }
@@ -268,13 +316,16 @@ export class ClocknextApi {
 
   /**
    * Send one request, retrying transient failures when the method is
-   * replay-safe (GET / PUT / DELETE). Returns the unwrapped `result`.
+   * replay-safe (GET / PUT / DELETE) or the request says so (`replaySafe`). Returns the unwrapped `result`.
    */
   async request<T = unknown>(options: RequestOptions): Promise<T> {
     const url = this.buildUrl(options.path, options.query);
 
     const replaySafe =
-      options.method === "GET" || options.method === "PUT" || options.method === "DELETE";
+      options.replaySafe === true ||
+      options.method === "GET" ||
+      options.method === "PUT" ||
+      options.method === "DELETE";
     const maxAttempts = replaySafe ? MAX_ATTEMPTS : 1;
 
     let attempt = 0;
@@ -611,6 +662,40 @@ export class ClocknextApi {
         timeoutMs: 60_000, // one batch request; allow headroom
       });
     },
+  };
+
+  // --- Signals (read only) ---------------------------------------------------
+
+  readonly signals = {
+    /**
+     * `GET /api/v1/signal/list` — one page of the Signal Log (SE-561). The
+     * edge serves it; the Payments host forwards it. Returns the API's
+     * `{ signals, nextCursor }` as is. Each `customFilters` entry is sent as
+     * its own `custom.<key>=<value>` parameter. An empty value is not sent.
+     */
+    list: (params: SignalListParams = {}): Promise<unknown> => {
+      const query: Record<string, string | undefined> = {
+        status: params.status,
+        type: params.type,
+        customerId: params.customerId,
+        externalId: params.externalId,
+        from: params.from,
+        to: params.to,
+        cursor: params.cursor,
+      };
+      for (const [key, value] of Object.entries(params.customFilters ?? {})) {
+        query[`custom.${key}`] = value;
+      }
+      return this.request({ method: "GET", path: "/api/v1/signal/list", query });
+    },
+    /**
+     * `POST /api/v1/signal/query` — one page (50) of groups of Success signals
+     * with the asked fields aggregated (SE-561). Same host and key as `list`.
+     * Returns the API's `{ groups, nextCursor }` as is. A POST that changes
+     * nothing, so a transient failure is retried like a GET.
+     */
+    query: (input: SignalQueryInput = {}): Promise<unknown> =>
+      this.request({ method: "POST", path: "/api/v1/signal/query", body: input, replaySafe: true }),
   };
 
   // --- Purchases -------------------------------------------------------------

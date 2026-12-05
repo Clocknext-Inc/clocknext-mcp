@@ -378,7 +378,10 @@ REST API**), ground the exact call shapes in the docs (`clocknext_search_docs` â
 (`references/code-metering.md`): one singleton client in async mode + `onError`, thin
 per-meter helpers, one line for the current call site, shutdown flush. Do NOT hand-roll a
 sync + try/catch wrapper. Pass a stable application-level idempotency key for retryable
-logical events. Explain the choice so the user trusts the code. Implement and verify one
+logical events. If the call site sends `custom` fields (e.g. `{ workforce: "support" }`), each
+value must be a text, a number or true/false â€” objects, arrays and null are refused with 400
+(see "Custom fields" in `references/code-metering.md`); `clocknext_list_signals` can later filter
+on them and `clocknext_query_signals` group the cost by any of them. Explain the choice so the user trusts the code. Implement and verify one
 call site per S23 turn, then return to S22 until all mapped sites are complete. Ask whether
 the user authorizes preparation of the environment files as the next separate state.
 
