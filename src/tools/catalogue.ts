@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ClocknextApi } from "../api";
 import { errMsg, errorResult, jsonResult } from "./util";
+import { PRIVATE_CREATE_RULES, privateCreateFields, privateCreateShape } from "./customer-entitlements";
 
 /**
  * Operate-mode catalogue tools — CRUD (create / read / update / archive) over the
@@ -72,6 +73,12 @@ const mixerLine = z
       .describe(
         "Percent that are cache-WRITE tokens (whole number). Default 0. Only for a model that has a cache-write price (cacheWritePrice in clocknext_list_models); must be 0 otherwise.",
       ),
+    tools: z
+      .record(z.string().min(1), z.number().min(0).max(1_000_000_000))
+      .optional()
+      .describe(
+        "Optional. The provider tools one LLM call uses on this model, on average: tool key → average quantity per response, 0 to 1,000,000,000, decimals allowed (e.g. { web_search: 2 }). Keys are those of the help docs' \"Tools a call used\": OpenAI web_search, web_search_preview, file_search, file_search_storage, container_1g/4g/16g/64g, chatkit_storage; Claude (Anthropic) web_search, web_fetch (free), code_execution (minutes: 5 per request that runs code), session_runtime (Managed Agents minutes). Their cost, average × the model's tool price, is in the base price (gpt-5.4, 1M input tokens at $2.50/M and web_search: 2 → 2.52; claude-sonnet-5-5, 1M input tokens at $2/M and code_execution: 5 → 2.004166665). A key the model has no price for (a typo, or another provider's key) is refused by the server (400) and nothing is saved.",
+      ),
   })
   .refine(
     (l) => l.inputPct + l.outputPct + (l.cachePct ?? 0) + (l.cacheWritePct ?? 0) === 100,
@@ -85,6 +92,7 @@ type MixerLine = {
   outputPct: number;
   cachePct?: number;
   cacheWritePct?: number;
+  tools?: Record<string, number>;
 };
 
 /**
@@ -105,6 +113,8 @@ type BundleEntry = {
   output: number;
   cache: number;
   cacheWrite: number;
+  /** Tool key → average quantity per response; only on a line with tools. */
+  tools?: Record<string, number>;
 };
 
 /**
@@ -179,6 +189,10 @@ async function computeMixerBase(
       output: line.outputPct,
       cache: cachePct,
       cacheWrite: cacheWritePct,
+      // Sent as given; an empty map is no tools, so no key. The server prices
+      // them (GET /api/v1/models has no tool prices, so `basePrice` here is
+      // the token part only) and refuses a key the model has no price for.
+      ...(line.tools && Object.keys(line.tools).length > 0 ? { tools: { ...line.tools } } : {}),
     });
   }
   return { ok: true, basePrice, bundle };
@@ -405,6 +419,9 @@ interface Api {
   create: (input: unknown) => Promise<unknown>;
   update: (id: string, input: unknown) => Promise<unknown>;
   setActive: (id: string, active: boolean) => Promise<unknown>;
+  /** A create with `customer` (SE-622): answers the whole result, so the
+   *  `purchase` and `invoice` reach the agent next to the item. */
+  createWithCustomer?: (input: unknown) => Promise<Record<string, unknown>>;
 }
 
 /** Transforms tool args into the API create / update payload — used by credit /
@@ -446,9 +463,12 @@ function registerCrud(
     priceCreate?: PriceInput;
     /** Builds the (partial) update body from the tool args. */
     priceUpdate?: PriceInput;
+    /** Takes `private` and `customer` on create (SE-622) — credit, outcome,
+     *  unit. Never on update: `private` can't change after the create. */
+    privateOnCreate?: boolean;
   },
 ): void {
-  const { resource, plural, api, input, desc, priceCreate, priceUpdate } = opts;
+  const { resource, plural, api, input, desc, priceCreate, priceUpdate, privateOnCreate } = opts;
 
   server.registerTool(
     `clocknext_list_${plural}`,
@@ -507,16 +527,28 @@ function registerCrud(
     {
       title: `Clocknext: create ${resource}`,
       description: desc.create,
-      inputSchema: input,
+      inputSchema: privateOnCreate ? { ...input, ...privateCreateShape } : input,
       annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: true },
     },
     async (args) => {
       try {
-        let payload: Record<string, unknown> = definedOnly(args);
+        // Checked before pricing, so a bad `private` / `customer` sends nothing.
+        let extra: Record<string, unknown> = {};
+        if (privateOnCreate) {
+          const fields = privateCreateFields(args);
+          if ("error" in fields) return errorResult(fields.error);
+          extra = fields.fields;
+        }
+        const { private: _private, customer: _customer, ...rest } = args as Record<string, unknown>;
+        let payload: Record<string, unknown> = definedOnly(rest);
         if (priceCreate) {
-          const priced = await priceCreate(args);
+          const priced = await priceCreate(rest);
           if ("error" in priced) return errorResult(priced.error as string);
           payload = priced;
+        }
+        payload = { ...payload, ...extra };
+        if (payload.customer !== undefined && api.createWithCustomer) {
+          return jsonResult(await api.createWithCustomer(payload));
         }
         const res = await api.create(payload);
         return jsonResult(res ?? { ok: true });
@@ -725,7 +757,7 @@ export function registerCatalogueTools(server: McpServer, cnk: ClocknextApi): vo
         "- Set useWalletForArrear:true to pay metered (ARREAR) usage from the plan's prepaid WALLET as it happens (one invoice/cycle, wallet may go negative) instead of a separate cycle-end arrear invoice. Requires >=1 ARREAR credit/outcome/unit/composite AND an ADVANCE WALLET component, or the backend rejects it (400).",
         "- FREE plans must be ADVANCE-only with no FLAT component, and never roll over.",
         "- A plan name already in use is refused (409). The currency is the workspace's primary currency (Settings → Organization → Currencies); it can't be chosen here.",
-        "- Creates a real, sellable plan — get pricing right first. Prefer the plan builder in the Clocknext product (https://payments.clocknext.com/plans); this is the fallback.",
+        "- Creates a real, sellable plan — get pricing right first. Prefer the plan builder in the Clocknext product (https://billing.clocknext.com/plans); this is the fallback.",
       ].join("\n"),
       update: [
         "Update a plan by id.",
@@ -758,22 +790,26 @@ export function registerCatalogueTools(server: McpServer, cnk: ClocknextApi): vo
       create: (i) => cnk.credits.create(i as never),
       update: (id, i) => cnk.credits.update(id, i as never),
       setActive: (id, a) => cnk.credits.setActive(id, a),
+      createWithCustomer: (i) => cnk.credits.createWithCustomer(i),
     },
+    privateOnCreate: true,
     input: creditInput,
     priceCreate: (args) => creditBody(cnk, args, true),
     priceUpdate: (args) => creditBody(cnk, args, false),
     desc: {
       list: "List the organisation's credit types (id, name, agentKey, price, model bundle, active). Find a credit id to reference from a plan's CREDIT component.",
-      get: "Get one credit type's configuration by id — name, agentKey, description, pricing (base price, margin, price per credit, model bundle) and active state. Usage figures aren't returned.",
+      get: "Get one credit type's configuration by id — name, agentKey, description, pricing (base price, margin, price per credit, model bundle), active state, and `private` with `customer` (who holds a private one, or null). Usage figures aren't returned.",
       create: [
         "Create a credit — a token-metered entitlement your product draws down against its `agentKey`.",
         "",
         "Rules:",
         "- Price is model-grounded: give the `models` mixer + `marginPercent`. The mixer is saved as the credit's model bundle and the server works out the base price and price-per-credit from the models' live prices. Never hand-typed.",
         "- Each mixer line's input/output/cache/cacheWrite shares must total 100; cacheWritePct only on a model with a cache-write price.",
+        "- A mixer line may add `tools`: the provider tools one call uses on average (e.g. { web_search: 2 }). Their cost is in the base price. A key the model has no price for is refused (400), nothing saved.",
         "- Enable the models you price against first (clocknext_add_model / _list_models).",
-        "- Prefer the credits builder in the Clocknext product (https://payments.clocknext.com/credits) — its live preview shows the price as you build it. This tool saves the same per-model mix, so the credit opens with its calculator filled in.",
+        "- Prefer the credits builder in the Clocknext product (https://billing.clocknext.com/credits) — its live preview shows the price as you build it. This tool saves the same per-model mix, so the credit opens with its calculator filled in.",
         "- A plan grants the credit via a CREDIT component referencing its id. A name or agentKey already in use is refused (409).",
+        ...PRIVATE_CREATE_RULES,
       ].join("\n"),
       update: [
         "Update a credit by id.",
@@ -781,6 +817,7 @@ export function registerCatalogueTools(server: McpServer, cnk: ClocknextApi): vo
         "Rules:",
         PARTIAL_UPDATE_RULE,
         "- Send `models` to re-price from a new mixer; leave it out to keep the current price (a new marginPercent is applied on top of the stored base price).",
+        "- `models` sent is the complete new mixer: a line sent without `tools` has none, so re-pricing without `tools` removes the tools the credit had (read them with clocknext_get_credit first).",
         "- Changing `agentKey` re-points which runtime signals map here — do it deliberately.",
       ].join("\n"),
       archive: [
@@ -803,29 +840,33 @@ export function registerCatalogueTools(server: McpServer, cnk: ClocknextApi): vo
       create: (i) => cnk.outcomes.create(i as never),
       update: (id, i) => cnk.outcomes.update(id, i as never),
       setActive: (id, a) => cnk.outcomes.setActive(id, a),
+      createWithCustomer: (i) => cnk.outcomes.createWithCustomer(i),
     },
+    privateOnCreate: true,
     input: outcomeInput,
     priceCreate: (args) => outcomeBody(cnk, args, true),
     priceUpdate: (args) => outcomeBody(cnk, args, false),
     desc: {
       list: "List the organisation's outcome types (id, name, base price, price, active). Find an outcome id to reference from a plan's OUTCOME component.",
-      get: "Get one outcome type's configuration by id — name, agentKey, pricing, active state and every step (id, name, agentKey, order, base price, model bundle). Usage figures aren't returned.",
+      get: "Get one outcome type's configuration by id — name, agentKey, pricing, active state, every step (id, name, agentKey, order, base price, model bundle), and `private` with `customer` (who holds a private one, or null). Usage figures aren't returned.",
       create: [
         "Create an outcome — a multi-step LLM deliverable billed per COMPLETED outcome. Each of the 1–50 `steps` has its own `agentKey` and model mixer.",
         "",
         "Rules:",
         "- TWO kinds of agent key, both required and both unique org-wide, in separate namespaces: the outcome's own top-level `agentKey` (its identity), and each step's `agentKey` (what usage is reported against). Never reuse one as the other.",
         "- Price is model-grounded: each step's mixer is saved as its model bundle; the server works out each step's base cost from live model prices, sums them, then applies `marginPercent`. Never hand-typed.",
+        "- A step's mixer line may add `tools`: the provider tools one call uses on average. Their cost is in the step's base price. A key the model has no price for is refused (400), nothing saved.",
         "- Every step is an LLM step. A fixed-cost / non-LLM event (an upload, an export) is a UNIT, not an outcome step.",
-        "- Prefer the outcomes builder in the Clocknext product (https://payments.clocknext.com/outcomes); this is the fallback.",
+        "- Prefer the outcomes builder in the Clocknext product (https://billing.clocknext.com/outcomes); this is the fallback.",
         "- A plan grants it via an OUTCOME component referencing its id.",
+        ...PRIVATE_CREATE_RULES,
       ].join("\n"),
       update: [
         "Update an outcome by id.",
         "",
         "Rules:",
         PARTIAL_UPDATE_RULE,
-        "- Leave `steps` out and the steps are untouched. If you send it, it is the complete step list: an existing step keeps its id when you pass that `id` (from clocknext_get_outcome) or the same agentKey; leave `models` out on an existing step to keep its price; stored steps you leave out are removed.",
+        "- Leave `steps` out and the steps are untouched. If you send it, it is the complete step list: an existing step keeps its id when you pass that `id` (from clocknext_get_outcome) or the same agentKey; leave `models` out on an existing step to keep its price; stored steps you leave out are removed. A step's `models` sent is its complete new mixer: a line without `tools` has none, so this removes tools the step had.",
         "- Step agent keys are the runtime binding — change them deliberately.",
       ].join("\n"),
       archive: [
@@ -848,11 +889,13 @@ export function registerCatalogueTools(server: McpServer, cnk: ClocknextApi): vo
       create: (i) => cnk.units.create(i as never),
       update: (id, i) => cnk.units.update(id, i as never),
       setActive: (id, a) => cnk.units.setActive(id, a),
+      createWithCustomer: (i) => cnk.units.createWithCustomer(i),
     },
+    privateOnCreate: true,
     input: unitInput,
     desc: {
       list: "List the organisation's unit types (id, name, pricing type, active). Find a unit id to reference from a plan's UNIT component.",
-      get: "Get one unit type's configuration by id — name, agentKey, pricing type, flat price or tiers, and active state. Usage figures aren't returned.",
+      get: "Get one unit type's configuration by id — name, agentKey, pricing type, flat price or tiers, active state, and `private` with `customer` (who holds a private one, or null). Usage figures aren't returned.",
       create: [
         "Create a unit — a metered usage unit for FIXED-COST / non-LLM events (an upload, an export, a seat): one event = one unit, no tokens.",
         "",
@@ -860,8 +903,9 @@ export function registerCatalogueTools(server: McpServer, cnk: ClocknextApi): vo
         "- Price it FLAT (single `flatPrice` per event, default 0) or tiered (pricingType SLAB or VOLUME with `tiers` — limits rising, and the last tier upTo:null).",
         "- Only a FLAT unit can go inside a composite.",
         "- Reported against a stable `agentKey`, matched exactly (case included) — its durable identity, unique org-wide (409 if taken).",
-        "- Prefer the units builder in the Clocknext product (https://payments.clocknext.com/units); this is the fallback.",
+        "- Prefer the units builder in the Clocknext product (https://billing.clocknext.com/units); this is the fallback.",
         "- A plan meters it via a UNIT component referencing its id.",
+        ...PRIVATE_CREATE_RULES,
       ].join("\n"),
       update: [
         "Update a unit by id.",

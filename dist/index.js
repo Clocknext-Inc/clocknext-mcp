@@ -29,9 +29,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
-// node_modules/ajv/dist/compile/codegen/code.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/codegen/code.js
 var require_code = __commonJS({
-  "node_modules/ajv/dist/compile/codegen/code.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/codegen/code.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.regexpCode = exports.getEsmExportName = exports.getProperty = exports.safeStringify = exports.stringify = exports.strConcat = exports.addCodeArg = exports.str = exports._ = exports.nil = exports._Code = exports.Name = exports.IDENTIFIER = exports._CodeOrName = void 0;
@@ -183,9 +183,9 @@ var require_code = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/codegen/scope.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/codegen/scope.js
 var require_scope = __commonJS({
-  "node_modules/ajv/dist/compile/codegen/scope.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/codegen/scope.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ValueScope = exports.ValueScopeName = exports.Scope = exports.varKinds = exports.UsedValueState = void 0;
@@ -328,9 +328,9 @@ var require_scope = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/codegen/index.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/codegen/index.js
 var require_codegen = __commonJS({
-  "node_modules/ajv/dist/compile/codegen/index.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/codegen/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.or = exports.and = exports.not = exports.CodeGen = exports.operators = exports.varKinds = exports.ValueScopeName = exports.ValueScope = exports.Scope = exports.Name = exports.regexpCode = exports.stringify = exports.getProperty = exports.nil = exports.strConcat = exports.str = exports._ = void 0;
@@ -548,9 +548,9 @@ var require_codegen = __commonJS({
     };
     Else.kind = "else";
     var If = class _If extends BlockNode {
-      constructor(condition, nodes) {
+      constructor(condition2, nodes) {
         super(nodes);
-        this.condition = condition;
+        this.condition = condition2;
       }
       render(opts) {
         let code = `if(${this.condition})` + super.render(opts);
@@ -813,8 +813,8 @@ var require_codegen = __commonJS({
         return new code_1._Code(code);
       }
       // `if` clause (or statement if `thenBody` and, optionally, `elseBody` are passed)
-      if(condition, thenBody, elseBody) {
-        this._blockNode(new If(condition));
+      if(condition2, thenBody, elseBody) {
+        this._blockNode(new If(condition2));
         if (thenBody && elseBody) {
           this.code(thenBody).else().code(elseBody).endIf();
         } else if (thenBody) {
@@ -825,8 +825,8 @@ var require_codegen = __commonJS({
         return this;
       }
       // `else if` clause - invalid without `if` or after `else` clauses
-      elseIf(condition) {
-        return this._elseNode(new If(condition));
+      elseIf(condition2) {
+        return this._elseNode(new If(condition2));
       }
       // `else` clause - only valid after `if` or `else if` clauses
       else() {
@@ -1048,9 +1048,9 @@ var require_codegen = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/util.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/util.js
 var require_util = __commonJS({
-  "node_modules/ajv/dist/compile/util.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/util.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.checkStrictMode = exports.getErrorPath = exports.Type = exports.useFunc = exports.setEvaluated = exports.evaluatedPropsToName = exports.mergeEvaluated = exports.eachItem = exports.unescapeJsonPointer = exports.escapeJsonPointer = exports.escapeFragment = exports.unescapeFragment = exports.schemaRefOrVal = exports.schemaHasRulesButRef = exports.schemaHasRules = exports.checkUnknownRules = exports.alwaysValidSchema = exports.toHash = void 0;
@@ -1215,9 +1215,9 @@ var require_util = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/names.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/names.js
 var require_names = __commonJS({
-  "node_modules/ajv/dist/compile/names.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/names.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -1254,9 +1254,9 @@ var require_names = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/errors.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/errors.js
 var require_errors = __commonJS({
-  "node_modules/ajv/dist/compile/errors.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/errors.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.extendErrors = exports.resetErrorsCount = exports.reportExtraError = exports.reportError = exports.keyword$DataError = exports.keywordError = void 0;
@@ -1376,9 +1376,9 @@ var require_errors = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/boolSchema.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/validate/boolSchema.js
 var require_boolSchema = __commonJS({
-  "node_modules/ajv/dist/compile/validate/boolSchema.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/validate/boolSchema.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.boolOrEmptySchema = exports.topBoolOrEmptySchema = void 0;
@@ -1427,9 +1427,9 @@ var require_boolSchema = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/rules.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/rules.js
 var require_rules = __commonJS({
-  "node_modules/ajv/dist/compile/rules.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/rules.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getRules = exports.isJSONType = void 0;
@@ -1458,9 +1458,9 @@ var require_rules = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/applicability.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/validate/applicability.js
 var require_applicability = __commonJS({
-  "node_modules/ajv/dist/compile/validate/applicability.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/validate/applicability.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.shouldUseRule = exports.shouldUseGroup = exports.schemaHasRulesForType = void 0;
@@ -1481,9 +1481,9 @@ var require_applicability = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/dataType.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/validate/dataType.js
 var require_dataType = __commonJS({
-  "node_modules/ajv/dist/compile/validate/dataType.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/validate/dataType.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.reportTypeError = exports.checkDataTypes = exports.checkDataType = exports.coerceAndCheckDataType = exports.getJSONTypes = exports.getSchemaTypes = exports.DataType = void 0;
@@ -1665,9 +1665,9 @@ var require_dataType = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/defaults.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/validate/defaults.js
 var require_defaults = __commonJS({
-  "node_modules/ajv/dist/compile/validate/defaults.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/validate/defaults.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.assignDefaults = void 0;
@@ -1693,18 +1693,18 @@ var require_defaults = __commonJS({
         (0, util_1.checkStrictMode)(it, `default is ignored for: ${childData}`);
         return;
       }
-      let condition = (0, codegen_1._)`${childData} === undefined`;
+      let condition2 = (0, codegen_1._)`${childData} === undefined`;
       if (opts.useDefaults === "empty") {
-        condition = (0, codegen_1._)`${condition} || ${childData} === null || ${childData} === ""`;
+        condition2 = (0, codegen_1._)`${condition2} || ${childData} === null || ${childData} === ""`;
       }
-      gen.if(condition, (0, codegen_1._)`${childData} = ${(0, codegen_1.stringify)(defaultValue)}`);
+      gen.if(condition2, (0, codegen_1._)`${childData} = ${(0, codegen_1.stringify)(defaultValue)}`);
     }
   }
 });
 
-// node_modules/ajv/dist/vocabularies/code.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/code.js
 var require_code2 = __commonJS({
-  "node_modules/ajv/dist/vocabularies/code.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/code.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateUnion = exports.validateArray = exports.usePattern = exports.callValidateCode = exports.schemaProperties = exports.allSchemaProperties = exports.noPropertyInData = exports.propertyInData = exports.isOwnProperty = exports.hasPropFunc = exports.reportMissingProp = exports.checkMissingProp = exports.checkReportMissingProp = void 0;
@@ -1835,9 +1835,9 @@ var require_code2 = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/keyword.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/validate/keyword.js
 var require_keyword = __commonJS({
-  "node_modules/ajv/dist/compile/validate/keyword.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/validate/keyword.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateKeywordUsage = exports.validSchemaType = exports.funcKeywordCode = exports.macroKeywordCode = void 0;
@@ -1953,9 +1953,9 @@ var require_keyword = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/subschema.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/validate/subschema.js
 var require_subschema = __commonJS({
-  "node_modules/ajv/dist/compile/validate/subschema.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/validate/subschema.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.extendSubschemaMode = exports.extendSubschemaData = exports.getSubschema = void 0;
@@ -2036,9 +2036,9 @@ var require_subschema = __commonJS({
   }
 });
 
-// node_modules/fast-deep-equal/index.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/fast-deep-equal/index.js
 var require_fast_deep_equal = __commonJS({
-  "node_modules/fast-deep-equal/index.js"(exports, module) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/fast-deep-equal/index.js"(exports, module) {
     "use strict";
     module.exports = function equal(a, b) {
       if (a === b) return true;
@@ -2071,9 +2071,9 @@ var require_fast_deep_equal = __commonJS({
   }
 });
 
-// node_modules/json-schema-traverse/index.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/json-schema-traverse/index.js
 var require_json_schema_traverse = __commonJS({
-  "node_modules/json-schema-traverse/index.js"(exports, module) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/json-schema-traverse/index.js"(exports, module) {
     "use strict";
     var traverse = module.exports = function(schema, opts, cb) {
       if (typeof opts == "function") {
@@ -2159,9 +2159,9 @@ var require_json_schema_traverse = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/resolve.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/resolve.js
 var require_resolve = __commonJS({
-  "node_modules/ajv/dist/compile/resolve.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/resolve.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getSchemaRefs = exports.resolveUrl = exports.normalizeId = exports._getFullPath = exports.getFullPath = exports.inlineRef = void 0;
@@ -2315,9 +2315,9 @@ var require_resolve = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/index.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/validate/index.js
 var require_validate = __commonJS({
-  "node_modules/ajv/dist/compile/validate/index.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/validate/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getData = exports.KeywordCxt = exports.validateFunctionCode = void 0;
@@ -2621,11 +2621,11 @@ var require_validate = __commonJS({
           this.errsCount = it.gen.const("_errs", names_1.default.errors);
         }
       }
-      result(condition, successAction, failAction) {
-        this.failResult((0, codegen_1.not)(condition), successAction, failAction);
+      result(condition2, successAction, failAction) {
+        this.failResult((0, codegen_1.not)(condition2), successAction, failAction);
       }
-      failResult(condition, successAction, failAction) {
-        this.gen.if(condition);
+      failResult(condition2, successAction, failAction) {
+        this.gen.if(condition2);
         if (failAction)
           failAction();
         else
@@ -2642,28 +2642,28 @@ var require_validate = __commonJS({
             this.gen.else();
         }
       }
-      pass(condition, failAction) {
-        this.failResult((0, codegen_1.not)(condition), void 0, failAction);
+      pass(condition2, failAction) {
+        this.failResult((0, codegen_1.not)(condition2), void 0, failAction);
       }
-      fail(condition) {
-        if (condition === void 0) {
+      fail(condition2) {
+        if (condition2 === void 0) {
           this.error();
           if (!this.allErrors)
             this.gen.if(false);
           return;
         }
-        this.gen.if(condition);
+        this.gen.if(condition2);
         this.error();
         if (this.allErrors)
           this.gen.endIf();
         else
           this.gen.else();
       }
-      fail$data(condition) {
+      fail$data(condition2) {
         if (!this.$data)
-          return this.fail(condition);
+          return this.fail(condition2);
         const { schemaCode } = this;
-        this.fail((0, codegen_1._)`${schemaCode} !== undefined && (${(0, codegen_1.or)(this.invalid$data(), condition)})`);
+        this.fail((0, codegen_1._)`${schemaCode} !== undefined && (${(0, codegen_1.or)(this.invalid$data(), condition2)})`);
       }
       error(append, errorParams, errorPaths) {
         if (errorParams) {
@@ -2823,9 +2823,9 @@ var require_validate = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/runtime/validation_error.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/runtime/validation_error.js
 var require_validation_error = __commonJS({
-  "node_modules/ajv/dist/runtime/validation_error.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/runtime/validation_error.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var ValidationError2 = class extends Error {
@@ -2839,9 +2839,9 @@ var require_validation_error = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/ref_error.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/ref_error.js
 var require_ref_error = __commonJS({
-  "node_modules/ajv/dist/compile/ref_error.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/ref_error.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var resolve_1 = require_resolve();
@@ -2856,9 +2856,9 @@ var require_ref_error = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/index.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/index.js
 var require_compile = __commonJS({
-  "node_modules/ajv/dist/compile/index.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/compile/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.resolveSchema = exports.getCompilingSchema = exports.resolveRef = exports.compileSchema = exports.SchemaEnv = void 0;
@@ -3080,9 +3080,9 @@ var require_compile = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/refs/data.json
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/refs/data.json
 var require_data = __commonJS({
-  "node_modules/ajv/dist/refs/data.json"(exports, module) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/refs/data.json"(exports, module) {
     module.exports = {
       $id: "https://raw.githubusercontent.com/ajv-validator/ajv/master/lib/refs/data.json#",
       description: "Meta-schema for $data reference (JSON AnySchema extension proposal)",
@@ -3099,9 +3099,9 @@ var require_data = __commonJS({
   }
 });
 
-// node_modules/fast-uri/lib/utils.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/fast-uri/lib/utils.js
 var require_utils = __commonJS({
-  "node_modules/fast-uri/lib/utils.js"(exports, module) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/fast-uri/lib/utils.js"(exports, module) {
     "use strict";
     var isUUID = RegExp.prototype.test.bind(/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu);
     var isIPv4 = RegExp.prototype.test.bind(/^(?:(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]\d|\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]\d|\d)$/u);
@@ -3412,9 +3412,9 @@ var require_utils = __commonJS({
   }
 });
 
-// node_modules/fast-uri/lib/schemes.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/fast-uri/lib/schemes.js
 var require_schemes = __commonJS({
-  "node_modules/fast-uri/lib/schemes.js"(exports, module) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/fast-uri/lib/schemes.js"(exports, module) {
     "use strict";
     var { isUUID } = require_utils();
     var URN_REG = /([\da-z][\d\-a-z]{0,31}):((?:[\w!$'()*+,\-.:;=@]|%[\da-f]{2})+)/iu;
@@ -3622,9 +3622,9 @@ var require_schemes = __commonJS({
   }
 });
 
-// node_modules/fast-uri/index.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/fast-uri/index.js
 var require_fast_uri = __commonJS({
-  "node_modules/fast-uri/index.js"(exports, module) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/fast-uri/index.js"(exports, module) {
     "use strict";
     var { normalizeIPv6, removeDotSegments, recomposeAuthority, normalizePercentEncoding, normalizePathEncoding, escapePreservingEscapes, reescapeHostDelimiters, isIPv4, nonSimpleDomain } = require_utils();
     var { SCHEMES, getSchemeHandler } = require_schemes();
@@ -3934,9 +3934,9 @@ var require_fast_uri = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/runtime/uri.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/runtime/uri.js
 var require_uri = __commonJS({
-  "node_modules/ajv/dist/runtime/uri.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/runtime/uri.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var uri = require_fast_uri();
@@ -3945,9 +3945,9 @@ var require_uri = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/core.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/core.js
 var require_core = __commonJS({
-  "node_modules/ajv/dist/core.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/core.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.CodeGen = exports.Name = exports.nil = exports.stringify = exports.str = exports._ = exports.KeywordCxt = void 0;
@@ -4556,9 +4556,9 @@ var require_core = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/core/id.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/core/id.js
 var require_id = __commonJS({
-  "node_modules/ajv/dist/vocabularies/core/id.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/core/id.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var def = {
@@ -4571,9 +4571,9 @@ var require_id = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/core/ref.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/core/ref.js
 var require_ref = __commonJS({
-  "node_modules/ajv/dist/vocabularies/core/ref.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/core/ref.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.callRef = exports.getValidate = void 0;
@@ -4693,9 +4693,9 @@ var require_ref = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/core/index.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/core/index.js
 var require_core2 = __commonJS({
-  "node_modules/ajv/dist/vocabularies/core/index.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/core/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var id_1 = require_id();
@@ -4714,9 +4714,9 @@ var require_core2 = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/limitNumber.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/limitNumber.js
 var require_limitNumber = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/limitNumber.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/limitNumber.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -4746,9 +4746,9 @@ var require_limitNumber = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/multipleOf.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/multipleOf.js
 var require_multipleOf = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/multipleOf.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/multipleOf.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -4774,9 +4774,9 @@ var require_multipleOf = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/runtime/ucs2length.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/runtime/ucs2length.js
 var require_ucs2length = __commonJS({
-  "node_modules/ajv/dist/runtime/ucs2length.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/runtime/ucs2length.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     function ucs2length(str) {
@@ -4800,9 +4800,9 @@ var require_ucs2length = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/limitLength.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/limitLength.js
 var require_limitLength = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/limitLength.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/limitLength.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -4832,9 +4832,9 @@ var require_limitLength = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/pattern.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/pattern.js
 var require_pattern = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/pattern.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/pattern.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -4869,9 +4869,9 @@ var require_pattern = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/limitProperties.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/limitProperties.js
 var require_limitProperties = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/limitProperties.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/limitProperties.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -4898,9 +4898,9 @@ var require_limitProperties = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/required.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/required.js
 var require_required = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/required.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/required.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -4980,9 +4980,9 @@ var require_required = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/limitItems.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/limitItems.js
 var require_limitItems = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/limitItems.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/limitItems.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -5009,9 +5009,9 @@ var require_limitItems = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/runtime/equal.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/runtime/equal.js
 var require_equal = __commonJS({
-  "node_modules/ajv/dist/runtime/equal.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/runtime/equal.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var equal = require_fast_deep_equal();
@@ -5020,9 +5020,9 @@ var require_equal = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/uniqueItems.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/uniqueItems.js
 var require_uniqueItems = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/uniqueItems.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/uniqueItems.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var dataType_1 = require_dataType();
@@ -5087,9 +5087,9 @@ var require_uniqueItems = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/const.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/const.js
 var require_const = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/const.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/const.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -5116,9 +5116,9 @@ var require_const = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/enum.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/enum.js
 var require_enum = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/enum.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/enum.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -5165,9 +5165,9 @@ var require_enum = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/index.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/index.js
 var require_validation = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/index.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/validation/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var limitNumber_1 = require_limitNumber();
@@ -5203,9 +5203,9 @@ var require_validation = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/additionalItems.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/additionalItems.js
 var require_additionalItems = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/additionalItems.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/additionalItems.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateAdditionalItems = void 0;
@@ -5256,9 +5256,9 @@ var require_additionalItems = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/items.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/items.js
 var require_items = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/items.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/items.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateTuple = void 0;
@@ -5313,9 +5313,9 @@ var require_items = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/prefixItems.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/prefixItems.js
 var require_prefixItems = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/prefixItems.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/prefixItems.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var items_1 = require_items();
@@ -5330,9 +5330,9 @@ var require_prefixItems = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/items2020.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/items2020.js
 var require_items2020 = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/items2020.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/items2020.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -5365,9 +5365,9 @@ var require_items2020 = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/contains.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/contains.js
 var require_contains = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/contains.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/contains.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -5459,9 +5459,9 @@ var require_contains = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/dependencies.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/dependencies.js
 var require_dependencies = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/dependencies.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/dependencies.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateSchemaDeps = exports.validatePropertyDeps = exports.error = void 0;
@@ -5553,9 +5553,9 @@ var require_dependencies = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/propertyNames.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/propertyNames.js
 var require_propertyNames = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/propertyNames.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/propertyNames.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -5596,9 +5596,9 @@ var require_propertyNames = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js
 var require_additionalProperties = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -5702,9 +5702,9 @@ var require_additionalProperties = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/properties.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/properties.js
 var require_properties = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/properties.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/properties.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var validate_1 = require_validate();
@@ -5760,9 +5760,9 @@ var require_properties = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/patternProperties.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/patternProperties.js
 var require_patternProperties = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/patternProperties.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/patternProperties.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -5834,9 +5834,9 @@ var require_patternProperties = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/not.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/not.js
 var require_not = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/not.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/not.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var util_1 = require_util();
@@ -5865,9 +5865,9 @@ var require_not = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/anyOf.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/anyOf.js
 var require_anyOf = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/anyOf.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/anyOf.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -5882,9 +5882,9 @@ var require_anyOf = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/oneOf.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/oneOf.js
 var require_oneOf = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/oneOf.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/oneOf.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -5940,9 +5940,9 @@ var require_oneOf = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/allOf.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/allOf.js
 var require_allOf = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/allOf.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/allOf.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var util_1 = require_util();
@@ -5967,9 +5967,9 @@ var require_allOf = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/if.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/if.js
 var require_if = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/if.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/if.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -6036,9 +6036,9 @@ var require_if = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/thenElse.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/thenElse.js
 var require_thenElse = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/thenElse.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/thenElse.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var util_1 = require_util();
@@ -6054,9 +6054,9 @@ var require_thenElse = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/index.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/index.js
 var require_applicator = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/index.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/applicator/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var additionalItems_1 = require_additionalItems();
@@ -6102,9 +6102,9 @@ var require_applicator = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/format/format.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/format/format.js
 var require_format = __commonJS({
-  "node_modules/ajv/dist/vocabularies/format/format.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/format/format.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -6192,9 +6192,9 @@ var require_format = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/format/index.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/format/index.js
 var require_format2 = __commonJS({
-  "node_modules/ajv/dist/vocabularies/format/index.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/format/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var format_1 = require_format();
@@ -6203,9 +6203,9 @@ var require_format2 = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/metadata.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/metadata.js
 var require_metadata = __commonJS({
-  "node_modules/ajv/dist/vocabularies/metadata.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/metadata.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.contentVocabulary = exports.metadataVocabulary = void 0;
@@ -6226,9 +6226,9 @@ var require_metadata = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/draft7.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/draft7.js
 var require_draft7 = __commonJS({
-  "node_modules/ajv/dist/vocabularies/draft7.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/draft7.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var core_1 = require_core2();
@@ -6248,9 +6248,9 @@ var require_draft7 = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/discriminator/types.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/discriminator/types.js
 var require_types = __commonJS({
-  "node_modules/ajv/dist/vocabularies/discriminator/types.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/discriminator/types.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.DiscrError = void 0;
@@ -6262,9 +6262,9 @@ var require_types = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/discriminator/index.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/discriminator/index.js
 var require_discriminator = __commonJS({
-  "node_modules/ajv/dist/vocabularies/discriminator/index.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/vocabularies/discriminator/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -6367,9 +6367,9 @@ var require_discriminator = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/refs/json-schema-draft-07.json
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/refs/json-schema-draft-07.json
 var require_json_schema_draft_07 = __commonJS({
-  "node_modules/ajv/dist/refs/json-schema-draft-07.json"(exports, module) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/refs/json-schema-draft-07.json"(exports, module) {
     module.exports = {
       $schema: "http://json-schema.org/draft-07/schema#",
       $id: "http://json-schema.org/draft-07/schema#",
@@ -6524,9 +6524,9 @@ var require_json_schema_draft_07 = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/ajv.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/ajv.js
 var require_ajv = __commonJS({
-  "node_modules/ajv/dist/ajv.js"(exports, module) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv/dist/ajv.js"(exports, module) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.MissingRefError = exports.ValidationError = exports.CodeGen = exports.Name = exports.nil = exports.stringify = exports.str = exports._ = exports.KeywordCxt = exports.Ajv = void 0;
@@ -6594,9 +6594,9 @@ var require_ajv = __commonJS({
   }
 });
 
-// node_modules/ajv-formats/dist/formats.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv-formats/dist/formats.js
 var require_formats = __commonJS({
-  "node_modules/ajv-formats/dist/formats.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv-formats/dist/formats.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.formatNames = exports.fastFormats = exports.fullFormats = void 0;
@@ -6677,8 +6677,8 @@ var require_formats = __commonJS({
         return false;
       const year = +matches[1];
       const month = +matches[2];
-      const day = +matches[3];
-      return month >= 1 && month <= 12 && day >= 1 && day <= (month === 2 && isLeapYear(year) ? 29 : DAYS[month]);
+      const day2 = +matches[3];
+      return month >= 1 && month <= 12 && day2 >= 1 && day2 <= (month === 2 && isLeapYear(year) ? 29 : DAYS[month]);
     }
     function compareDate(d1, d2) {
       if (!(d1 && d2))
@@ -6797,9 +6797,9 @@ var require_formats = __commonJS({
   }
 });
 
-// node_modules/ajv-formats/dist/limit.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv-formats/dist/limit.js
 var require_limit = __commonJS({
-  "node_modules/ajv-formats/dist/limit.js"(exports) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv-formats/dist/limit.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.formatLimitDefinition = void 0;
@@ -6869,9 +6869,9 @@ var require_limit = __commonJS({
   }
 });
 
-// node_modules/ajv-formats/dist/index.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv-formats/dist/index.js
 var require_dist = __commonJS({
-  "node_modules/ajv-formats/dist/index.js"(exports, module) {
+  "../../../../../../home/joze/Work/clocknext-mcp/node_modules/ajv-formats/dist/index.js"(exports, module) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var formats_1 = require_formats();
@@ -6911,7 +6911,7 @@ var require_dist = __commonJS({
   }
 });
 
-// node_modules/zod/v3/external.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v3/external.js
 var external_exports = {};
 __export(external_exports, {
   BRAND: () => BRAND,
@@ -7023,7 +7023,7 @@ __export(external_exports, {
   void: () => voidType
 });
 
-// node_modules/zod/v3/helpers/util.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v3/helpers/util.js
 var util;
 (function(util2) {
   util2.assertEqual = (_) => {
@@ -7157,7 +7157,7 @@ var getParsedType = (data) => {
   }
 };
 
-// node_modules/zod/v3/ZodError.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v3/ZodError.js
 var ZodIssueCode = util.arrayToEnum([
   "invalid_type",
   "invalid_literal",
@@ -7203,31 +7203,31 @@ var ZodError = class _ZodError extends Error {
     this.issues = issues;
   }
   format(_mapper) {
-    const mapper = _mapper || function(issue2) {
-      return issue2.message;
+    const mapper = _mapper || function(issue3) {
+      return issue3.message;
     };
     const fieldErrors = { _errors: [] };
     const processError = (error2) => {
-      for (const issue2 of error2.issues) {
-        if (issue2.code === "invalid_union") {
-          issue2.unionErrors.map(processError);
-        } else if (issue2.code === "invalid_return_type") {
-          processError(issue2.returnTypeError);
-        } else if (issue2.code === "invalid_arguments") {
-          processError(issue2.argumentsError);
-        } else if (issue2.path.length === 0) {
-          fieldErrors._errors.push(mapper(issue2));
+      for (const issue3 of error2.issues) {
+        if (issue3.code === "invalid_union") {
+          issue3.unionErrors.map(processError);
+        } else if (issue3.code === "invalid_return_type") {
+          processError(issue3.returnTypeError);
+        } else if (issue3.code === "invalid_arguments") {
+          processError(issue3.argumentsError);
+        } else if (issue3.path.length === 0) {
+          fieldErrors._errors.push(mapper(issue3));
         } else {
           let curr = fieldErrors;
           let i = 0;
-          while (i < issue2.path.length) {
-            const el = issue2.path[i];
-            const terminal = i === issue2.path.length - 1;
+          while (i < issue3.path.length) {
+            const el = issue3.path[i];
+            const terminal = i === issue3.path.length - 1;
             if (!terminal) {
               curr[el] = curr[el] || { _errors: [] };
             } else {
               curr[el] = curr[el] || { _errors: [] };
-              curr[el]._errors.push(mapper(issue2));
+              curr[el]._errors.push(mapper(issue3));
             }
             curr = curr[el];
             i++;
@@ -7252,7 +7252,7 @@ var ZodError = class _ZodError extends Error {
   get isEmpty() {
     return this.issues.length === 0;
   }
-  flatten(mapper = (issue2) => issue2.message) {
+  flatten(mapper = (issue3) => issue3.message) {
     const fieldErrors = {};
     const formErrors = [];
     for (const sub of this.issues) {
@@ -7275,31 +7275,31 @@ ZodError.create = (issues) => {
   return error2;
 };
 
-// node_modules/zod/v3/locales/en.js
-var errorMap = (issue2, _ctx) => {
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v3/locales/en.js
+var errorMap = (issue3, _ctx) => {
   let message;
-  switch (issue2.code) {
+  switch (issue3.code) {
     case ZodIssueCode.invalid_type:
-      if (issue2.received === ZodParsedType.undefined) {
+      if (issue3.received === ZodParsedType.undefined) {
         message = "Required";
       } else {
-        message = `Expected ${issue2.expected}, received ${issue2.received}`;
+        message = `Expected ${issue3.expected}, received ${issue3.received}`;
       }
       break;
     case ZodIssueCode.invalid_literal:
-      message = `Invalid literal value, expected ${JSON.stringify(issue2.expected, util.jsonStringifyReplacer)}`;
+      message = `Invalid literal value, expected ${JSON.stringify(issue3.expected, util.jsonStringifyReplacer)}`;
       break;
     case ZodIssueCode.unrecognized_keys:
-      message = `Unrecognized key(s) in object: ${util.joinValues(issue2.keys, ", ")}`;
+      message = `Unrecognized key(s) in object: ${util.joinValues(issue3.keys, ", ")}`;
       break;
     case ZodIssueCode.invalid_union:
       message = `Invalid input`;
       break;
     case ZodIssueCode.invalid_union_discriminator:
-      message = `Invalid discriminator value. Expected ${util.joinValues(issue2.options)}`;
+      message = `Invalid discriminator value. Expected ${util.joinValues(issue3.options)}`;
       break;
     case ZodIssueCode.invalid_enum_value:
-      message = `Invalid enum value. Expected ${util.joinValues(issue2.options)}, received '${issue2.received}'`;
+      message = `Invalid enum value. Expected ${util.joinValues(issue3.options)}, received '${issue3.received}'`;
       break;
     case ZodIssueCode.invalid_arguments:
       message = `Invalid function arguments`;
@@ -7311,50 +7311,50 @@ var errorMap = (issue2, _ctx) => {
       message = `Invalid date`;
       break;
     case ZodIssueCode.invalid_string:
-      if (typeof issue2.validation === "object") {
-        if ("includes" in issue2.validation) {
-          message = `Invalid input: must include "${issue2.validation.includes}"`;
-          if (typeof issue2.validation.position === "number") {
-            message = `${message} at one or more positions greater than or equal to ${issue2.validation.position}`;
+      if (typeof issue3.validation === "object") {
+        if ("includes" in issue3.validation) {
+          message = `Invalid input: must include "${issue3.validation.includes}"`;
+          if (typeof issue3.validation.position === "number") {
+            message = `${message} at one or more positions greater than or equal to ${issue3.validation.position}`;
           }
-        } else if ("startsWith" in issue2.validation) {
-          message = `Invalid input: must start with "${issue2.validation.startsWith}"`;
-        } else if ("endsWith" in issue2.validation) {
-          message = `Invalid input: must end with "${issue2.validation.endsWith}"`;
+        } else if ("startsWith" in issue3.validation) {
+          message = `Invalid input: must start with "${issue3.validation.startsWith}"`;
+        } else if ("endsWith" in issue3.validation) {
+          message = `Invalid input: must end with "${issue3.validation.endsWith}"`;
         } else {
-          util.assertNever(issue2.validation);
+          util.assertNever(issue3.validation);
         }
-      } else if (issue2.validation !== "regex") {
-        message = `Invalid ${issue2.validation}`;
+      } else if (issue3.validation !== "regex") {
+        message = `Invalid ${issue3.validation}`;
       } else {
         message = "Invalid";
       }
       break;
     case ZodIssueCode.too_small:
-      if (issue2.type === "array")
-        message = `Array must contain ${issue2.exact ? "exactly" : issue2.inclusive ? `at least` : `more than`} ${issue2.minimum} element(s)`;
-      else if (issue2.type === "string")
-        message = `String must contain ${issue2.exact ? "exactly" : issue2.inclusive ? `at least` : `over`} ${issue2.minimum} character(s)`;
-      else if (issue2.type === "number")
-        message = `Number must be ${issue2.exact ? `exactly equal to ` : issue2.inclusive ? `greater than or equal to ` : `greater than `}${issue2.minimum}`;
-      else if (issue2.type === "bigint")
-        message = `Number must be ${issue2.exact ? `exactly equal to ` : issue2.inclusive ? `greater than or equal to ` : `greater than `}${issue2.minimum}`;
-      else if (issue2.type === "date")
-        message = `Date must be ${issue2.exact ? `exactly equal to ` : issue2.inclusive ? `greater than or equal to ` : `greater than `}${new Date(Number(issue2.minimum))}`;
+      if (issue3.type === "array")
+        message = `Array must contain ${issue3.exact ? "exactly" : issue3.inclusive ? `at least` : `more than`} ${issue3.minimum} element(s)`;
+      else if (issue3.type === "string")
+        message = `String must contain ${issue3.exact ? "exactly" : issue3.inclusive ? `at least` : `over`} ${issue3.minimum} character(s)`;
+      else if (issue3.type === "number")
+        message = `Number must be ${issue3.exact ? `exactly equal to ` : issue3.inclusive ? `greater than or equal to ` : `greater than `}${issue3.minimum}`;
+      else if (issue3.type === "bigint")
+        message = `Number must be ${issue3.exact ? `exactly equal to ` : issue3.inclusive ? `greater than or equal to ` : `greater than `}${issue3.minimum}`;
+      else if (issue3.type === "date")
+        message = `Date must be ${issue3.exact ? `exactly equal to ` : issue3.inclusive ? `greater than or equal to ` : `greater than `}${new Date(Number(issue3.minimum))}`;
       else
         message = "Invalid input";
       break;
     case ZodIssueCode.too_big:
-      if (issue2.type === "array")
-        message = `Array must contain ${issue2.exact ? `exactly` : issue2.inclusive ? `at most` : `less than`} ${issue2.maximum} element(s)`;
-      else if (issue2.type === "string")
-        message = `String must contain ${issue2.exact ? `exactly` : issue2.inclusive ? `at most` : `under`} ${issue2.maximum} character(s)`;
-      else if (issue2.type === "number")
-        message = `Number must be ${issue2.exact ? `exactly` : issue2.inclusive ? `less than or equal to` : `less than`} ${issue2.maximum}`;
-      else if (issue2.type === "bigint")
-        message = `BigInt must be ${issue2.exact ? `exactly` : issue2.inclusive ? `less than or equal to` : `less than`} ${issue2.maximum}`;
-      else if (issue2.type === "date")
-        message = `Date must be ${issue2.exact ? `exactly` : issue2.inclusive ? `smaller than or equal to` : `smaller than`} ${new Date(Number(issue2.maximum))}`;
+      if (issue3.type === "array")
+        message = `Array must contain ${issue3.exact ? `exactly` : issue3.inclusive ? `at most` : `less than`} ${issue3.maximum} element(s)`;
+      else if (issue3.type === "string")
+        message = `String must contain ${issue3.exact ? `exactly` : issue3.inclusive ? `at most` : `under`} ${issue3.maximum} character(s)`;
+      else if (issue3.type === "number")
+        message = `Number must be ${issue3.exact ? `exactly` : issue3.inclusive ? `less than or equal to` : `less than`} ${issue3.maximum}`;
+      else if (issue3.type === "bigint")
+        message = `BigInt must be ${issue3.exact ? `exactly` : issue3.inclusive ? `less than or equal to` : `less than`} ${issue3.maximum}`;
+      else if (issue3.type === "date")
+        message = `Date must be ${issue3.exact ? `exactly` : issue3.inclusive ? `smaller than or equal to` : `smaller than`} ${new Date(Number(issue3.maximum))}`;
       else
         message = "Invalid input";
       break;
@@ -7365,20 +7365,20 @@ var errorMap = (issue2, _ctx) => {
       message = `Intersection results could not be merged`;
       break;
     case ZodIssueCode.not_multiple_of:
-      message = `Number must be a multiple of ${issue2.multipleOf}`;
+      message = `Number must be a multiple of ${issue3.multipleOf}`;
       break;
     case ZodIssueCode.not_finite:
       message = "Number must be finite";
       break;
     default:
       message = _ctx.defaultError;
-      util.assertNever(issue2);
+      util.assertNever(issue3);
   }
   return { message };
 };
 var en_default = errorMap;
 
-// node_modules/zod/v3/errors.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v3/errors.js
 var overrideErrorMap = en_default;
 function setErrorMap(map) {
   overrideErrorMap = map;
@@ -7387,7 +7387,7 @@ function getErrorMap() {
   return overrideErrorMap;
 }
 
-// node_modules/zod/v3/helpers/parseUtil.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v3/helpers/parseUtil.js
 var makeIssue = (params) => {
   const { data, path, errorMaps, issueData } = params;
   const fullPath = [...path, ...issueData.path || []];
@@ -7416,7 +7416,7 @@ var makeIssue = (params) => {
 var EMPTY_PATH = [];
 function addIssueToContext(ctx, issueData) {
   const overrideMap = getErrorMap();
-  const issue2 = makeIssue({
+  const issue3 = makeIssue({
     issueData,
     data: ctx.data,
     path: ctx.path,
@@ -7431,7 +7431,7 @@ function addIssueToContext(ctx, issueData) {
       // then global default map
     ].filter((x) => !!x)
   });
-  ctx.common.issues.push(issue2);
+  ctx.common.issues.push(issue3);
 }
 var ParseStatus = class _ParseStatus {
   constructor() {
@@ -7497,14 +7497,14 @@ var isDirty = (x) => x.status === "dirty";
 var isValid = (x) => x.status === "valid";
 var isAsync = (x) => typeof Promise !== "undefined" && x instanceof Promise;
 
-// node_modules/zod/v3/helpers/errorUtil.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v3/helpers/errorUtil.js
 var errorUtil;
 (function(errorUtil2) {
   errorUtil2.errToObj = (message) => typeof message === "string" ? { message } : message || {};
   errorUtil2.toString = (message) => typeof message === "string" ? message : message?.message;
 })(errorUtil || (errorUtil = {}));
 
-// node_modules/zod/v3/types.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v3/types.js
 var ParseInputLazyPath = class {
   constructor(parent, value, path, key) {
     this._cachedPath = [];
@@ -9389,9 +9389,9 @@ var ZodObject = class _ZodObject extends ZodType {
       ...this._def,
       unknownKeys: "strict",
       ...message !== void 0 ? {
-        errorMap: (issue2, ctx) => {
-          const defaultError = this._def.errorMap?.(issue2, ctx).message ?? ctx.defaultError;
-          if (issue2.code === "unrecognized_keys")
+        errorMap: (issue3, ctx) => {
+          const defaultError = this._def.errorMap?.(issue3, ctx).message ?? ctx.defaultError;
+          if (issue3.code === "unrecognized_keys")
             return {
               message: errorUtil.errToObj(message).message ?? defaultError
             };
@@ -10952,7 +10952,7 @@ var coerce = {
 };
 var NEVER = INVALID;
 
-// node_modules/zod/v4/core/core.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v4/core/core.js
 var NEVER2 = Object.freeze({
   status: "aborted"
 });
@@ -11011,7 +11011,7 @@ function config(newConfig) {
   return globalConfig;
 }
 
-// node_modules/zod/v4/core/util.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v4/core/util.js
 var util_exports = {};
 __export(util_exports, {
   BIGINT_FORMAT_RANGES: () => BIGINT_FORMAT_RANGES,
@@ -11532,7 +11532,7 @@ var Class = class {
   }
 };
 
-// node_modules/zod/v4/core/errors.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v4/core/errors.js
 var initializer = (inst, def) => {
   inst.name = "$ZodError";
   Object.defineProperty(inst, "_zod", {
@@ -11557,7 +11557,7 @@ var initializer = (inst, def) => {
 };
 var $ZodError = $constructor("$ZodError", initializer);
 var $ZodRealError = $constructor("$ZodError", initializer, { Parent: Error });
-function flattenError(error2, mapper = (issue2) => issue2.message) {
+function flattenError(error2, mapper = (issue3) => issue3.message) {
   const fieldErrors = {};
   const formErrors = [];
   for (const sub of error2.issues) {
@@ -11571,31 +11571,31 @@ function flattenError(error2, mapper = (issue2) => issue2.message) {
   return { formErrors, fieldErrors };
 }
 function formatError(error2, _mapper) {
-  const mapper = _mapper || function(issue2) {
-    return issue2.message;
+  const mapper = _mapper || function(issue3) {
+    return issue3.message;
   };
   const fieldErrors = { _errors: [] };
   const processError = (error3) => {
-    for (const issue2 of error3.issues) {
-      if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }));
-      } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues });
-      } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues });
-      } else if (issue2.path.length === 0) {
-        fieldErrors._errors.push(mapper(issue2));
+    for (const issue3 of error3.issues) {
+      if (issue3.code === "invalid_union" && issue3.errors.length) {
+        issue3.errors.map((issues) => processError({ issues }));
+      } else if (issue3.code === "invalid_key") {
+        processError({ issues: issue3.issues });
+      } else if (issue3.code === "invalid_element") {
+        processError({ issues: issue3.issues });
+      } else if (issue3.path.length === 0) {
+        fieldErrors._errors.push(mapper(issue3));
       } else {
         let curr = fieldErrors;
         let i = 0;
-        while (i < issue2.path.length) {
-          const el = issue2.path[i];
-          const terminal = i === issue2.path.length - 1;
+        while (i < issue3.path.length) {
+          const el = issue3.path[i];
+          const terminal = i === issue3.path.length - 1;
           if (!terminal) {
             curr[el] = curr[el] || { _errors: [] };
           } else {
             curr[el] = curr[el] || { _errors: [] };
-            curr[el]._errors.push(mapper(issue2));
+            curr[el]._errors.push(mapper(issue3));
           }
           curr = curr[el];
           i++;
@@ -11607,7 +11607,7 @@ function formatError(error2, _mapper) {
   return fieldErrors;
 }
 
-// node_modules/zod/v4/core/parse.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v4/core/parse.js
 var _parse = (_Err) => (schema, value, _ctx, _params) => {
   const ctx = _ctx ? Object.assign(_ctx, { async: false }) : { async: false };
   const result = schema._zod.run({ value, issues: [] }, ctx);
@@ -11659,7 +11659,7 @@ var _safeParseAsync = (_Err) => async (schema, value, _ctx) => {
 };
 var safeParseAsync = /* @__PURE__ */ _safeParseAsync($ZodRealError);
 
-// node_modules/zod/v4/core/regexes.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v4/core/regexes.js
 var cuid = /^[cC][^\s-]{8,}$/;
 var cuid2 = /^[0-9a-z]+$/;
 var ulid = /^[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}$/;
@@ -11717,7 +11717,7 @@ var _null = /null/i;
 var lowercase = /^[^A-Z]*$/;
 var uppercase = /^[^a-z]*$/;
 
-// node_modules/zod/v4/core/checks.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v4/core/checks.js
 var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
   var _a;
   inst._zod ?? (inst._zod = {});
@@ -12102,7 +12102,7 @@ var $ZodCheckOverwrite = /* @__PURE__ */ $constructor("$ZodCheckOverwrite", (ins
   };
 });
 
-// node_modules/zod/v4/core/doc.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v4/core/doc.js
 var Doc = class {
   constructor(args = []) {
     this.content = [];
@@ -12138,14 +12138,14 @@ var Doc = class {
   }
 };
 
-// node_modules/zod/v4/core/versions.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v4/core/versions.js
 var version = {
   major: 4,
   minor: 0,
   patch: 0
 };
 
-// node_modules/zod/v4/core/schemas.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v4/core/schemas.js
 var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
   var _a;
   inst ?? (inst = {});
@@ -13383,7 +13383,7 @@ function handleRefineResult(result, payload, input, inst) {
   }
 }
 
-// node_modules/zod/v4/locales/en.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v4/locales/en.js
 var parsedType = (data) => {
   const t = typeof data;
   switch (t) {
@@ -13444,31 +13444,31 @@ var error = () => {
     jwt: "JWT",
     template_literal: "input"
   };
-  return (issue2) => {
-    switch (issue2.code) {
+  return (issue3) => {
+    switch (issue3.code) {
       case "invalid_type":
-        return `Invalid input: expected ${issue2.expected}, received ${parsedType(issue2.input)}`;
+        return `Invalid input: expected ${issue3.expected}, received ${parsedType(issue3.input)}`;
       case "invalid_value":
-        if (issue2.values.length === 1)
-          return `Invalid input: expected ${stringifyPrimitive(issue2.values[0])}`;
-        return `Invalid option: expected one of ${joinValues(issue2.values, "|")}`;
+        if (issue3.values.length === 1)
+          return `Invalid input: expected ${stringifyPrimitive(issue3.values[0])}`;
+        return `Invalid option: expected one of ${joinValues(issue3.values, "|")}`;
       case "too_big": {
-        const adj = issue2.inclusive ? "<=" : "<";
-        const sizing = getSizing(issue2.origin);
+        const adj = issue3.inclusive ? "<=" : "<";
+        const sizing = getSizing(issue3.origin);
         if (sizing)
-          return `Too big: expected ${issue2.origin ?? "value"} to have ${adj}${issue2.maximum.toString()} ${sizing.unit ?? "elements"}`;
-        return `Too big: expected ${issue2.origin ?? "value"} to be ${adj}${issue2.maximum.toString()}`;
+          return `Too big: expected ${issue3.origin ?? "value"} to have ${adj}${issue3.maximum.toString()} ${sizing.unit ?? "elements"}`;
+        return `Too big: expected ${issue3.origin ?? "value"} to be ${adj}${issue3.maximum.toString()}`;
       }
       case "too_small": {
-        const adj = issue2.inclusive ? ">=" : ">";
-        const sizing = getSizing(issue2.origin);
+        const adj = issue3.inclusive ? ">=" : ">";
+        const sizing = getSizing(issue3.origin);
         if (sizing) {
-          return `Too small: expected ${issue2.origin} to have ${adj}${issue2.minimum.toString()} ${sizing.unit}`;
+          return `Too small: expected ${issue3.origin} to have ${adj}${issue3.minimum.toString()} ${sizing.unit}`;
         }
-        return `Too small: expected ${issue2.origin} to be ${adj}${issue2.minimum.toString()}`;
+        return `Too small: expected ${issue3.origin} to be ${adj}${issue3.minimum.toString()}`;
       }
       case "invalid_format": {
-        const _issue = issue2;
+        const _issue = issue3;
         if (_issue.format === "starts_with") {
           return `Invalid string: must start with "${_issue.prefix}"`;
         }
@@ -13478,18 +13478,18 @@ var error = () => {
           return `Invalid string: must include "${_issue.includes}"`;
         if (_issue.format === "regex")
           return `Invalid string: must match pattern ${_issue.pattern}`;
-        return `Invalid ${Nouns[_issue.format] ?? issue2.format}`;
+        return `Invalid ${Nouns[_issue.format] ?? issue3.format}`;
       }
       case "not_multiple_of":
-        return `Invalid number: must be a multiple of ${issue2.divisor}`;
+        return `Invalid number: must be a multiple of ${issue3.divisor}`;
       case "unrecognized_keys":
-        return `Unrecognized key${issue2.keys.length > 1 ? "s" : ""}: ${joinValues(issue2.keys, ", ")}`;
+        return `Unrecognized key${issue3.keys.length > 1 ? "s" : ""}: ${joinValues(issue3.keys, ", ")}`;
       case "invalid_key":
-        return `Invalid key in ${issue2.origin}`;
+        return `Invalid key in ${issue3.origin}`;
       case "invalid_union":
         return "Invalid input";
       case "invalid_element":
-        return `Invalid value in ${issue2.origin}`;
+        return `Invalid value in ${issue3.origin}`;
       default:
         return `Invalid input`;
     }
@@ -13501,7 +13501,7 @@ function en_default2() {
   };
 }
 
-// node_modules/zod/v4/core/registries.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v4/core/registries.js
 var $ZodRegistry = class {
   constructor() {
     this._map = /* @__PURE__ */ new Map();
@@ -13549,7 +13549,7 @@ function registry() {
 }
 var globalRegistry = /* @__PURE__ */ registry();
 
-// node_modules/zod/v4/core/api.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v4/core/api.js
 function _string(Class2, params) {
   return new Class2({
     type: "string",
@@ -13988,7 +13988,7 @@ function _refine(Class2, fn, _params) {
   return schema;
 }
 
-// node_modules/zod/v4/core/to-json-schema.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v4/core/to-json-schema.js
 var JSONSchemaGenerator = class {
   constructor(params) {
     this.counter = 0;
@@ -14755,7 +14755,7 @@ function isTransforming(_schema, _ctx) {
   throw new Error(`Unknown schema type: ${def.type}`);
 }
 
-// node_modules/zod/v4/mini/schemas.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v4/mini/schemas.js
 var ZodMiniType = /* @__PURE__ */ $constructor("ZodMiniType", (inst, def) => {
   if (!inst._zod)
     throw new Error("Uninitialized schema in ZodMiniType.");
@@ -14801,7 +14801,7 @@ function object(shape, params) {
   return new ZodMiniObject(def);
 }
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/server/zod-compat.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/server/zod-compat.js
 function isZ4Schema(s) {
   const schema = s;
   return !!schema._zod;
@@ -14961,7 +14961,7 @@ function getLiteralValue(schema) {
   return void 0;
 }
 
-// node_modules/zod/v4/classic/iso.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v4/classic/iso.js
 var iso_exports2 = {};
 __export(iso_exports2, {
   ZodISODate: () => ZodISODate,
@@ -15002,7 +15002,7 @@ function duration2(params) {
   return _isoDuration(ZodISODuration, params);
 }
 
-// node_modules/zod/v4/classic/errors.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v4/classic/errors.js
 var initializer2 = (inst, issues) => {
   $ZodError.init(inst, issues);
   inst.name = "ZodError";
@@ -15016,7 +15016,7 @@ var initializer2 = (inst, issues) => {
       // enumerable: false,
     },
     addIssue: {
-      value: (issue2) => inst.issues.push(issue2)
+      value: (issue3) => inst.issues.push(issue3)
       // enumerable: false,
     },
     addIssues: {
@@ -15036,13 +15036,13 @@ var ZodRealError = $constructor("ZodError", initializer2, {
   Parent: Error
 });
 
-// node_modules/zod/v4/classic/parse.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v4/classic/parse.js
 var parse2 = /* @__PURE__ */ _parse(ZodRealError);
 var parseAsync2 = /* @__PURE__ */ _parseAsync(ZodRealError);
 var safeParse3 = /* @__PURE__ */ _safeParse(ZodRealError);
 var safeParseAsync3 = /* @__PURE__ */ _safeParseAsync(ZodRealError);
 
-// node_modules/zod/v4/classic/schemas.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v4/classic/schemas.js
 var ZodType2 = /* @__PURE__ */ $constructor("ZodType", (inst, def) => {
   $ZodType.init(inst, def);
   inst.def = def;
@@ -15480,11 +15480,11 @@ var ZodTransform = /* @__PURE__ */ $constructor("ZodTransform", (inst, def) => {
   $ZodTransform.init(inst, def);
   ZodType2.init(inst, def);
   inst._zod.parse = (payload, _ctx) => {
-    payload.addIssue = (issue2) => {
-      if (typeof issue2 === "string") {
-        payload.issues.push(util_exports.issue(issue2, payload.value, def));
+    payload.addIssue = (issue3) => {
+      if (typeof issue3 === "string") {
+        payload.issues.push(util_exports.issue(issue3, payload.value, def));
       } else {
-        const _issue = issue2;
+        const _issue = issue3;
         if (_issue.fatal)
           _issue.continue = false;
         _issue.code ?? (_issue.code = "custom");
@@ -15631,11 +15631,11 @@ function refine(fn, _params = {}) {
 }
 function superRefine(fn) {
   const ch = check((payload) => {
-    payload.addIssue = (issue2) => {
-      if (typeof issue2 === "string") {
-        payload.issues.push(util_exports.issue(issue2, payload.value, ch._zod.def));
+    payload.addIssue = (issue3) => {
+      if (typeof issue3 === "string") {
+        payload.issues.push(util_exports.issue(issue3, payload.value, ch._zod.def));
       } else {
-        const _issue = issue2;
+        const _issue = issue3;
         if (_issue.fatal)
           _issue.continue = false;
         _issue.code ?? (_issue.code = "custom");
@@ -15653,10 +15653,10 @@ function preprocess(fn, schema) {
   return pipe(transform(fn), schema);
 }
 
-// node_modules/zod/v4/classic/external.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod/v4/classic/external.js
 config(en_default2());
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/types.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/types.js
 var LATEST_PROTOCOL_VERSION = "2025-11-25";
 var SUPPORTED_PROTOCOL_VERSIONS = [LATEST_PROTOCOL_VERSION, "2025-06-18", "2025-03-26", "2024-11-05", "2024-10-07"];
 var RELATED_TASK_META_KEY = "io.modelcontextprotocol/related-task";
@@ -17187,12 +17187,12 @@ var UrlElicitationRequiredError = class extends McpError {
   }
 };
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/interfaces.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/interfaces.js
 function isTerminal(status) {
   return status === "completed" || status === "failed" || status === "cancelled";
 }
 
-// node_modules/zod-to-json-schema/dist/esm/Options.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/Options.js
 var ignoreOverride = /* @__PURE__ */ Symbol("Let zodToJsonSchema decide on which parser to use");
 var defaultOptions = {
   name: void 0,
@@ -17226,7 +17226,7 @@ var getDefaultOptions = (options) => typeof options === "string" ? {
   ...options
 };
 
-// node_modules/zod-to-json-schema/dist/esm/Refs.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/Refs.js
 var getRefs = (options) => {
   const _options = getDefaultOptions(options);
   const currentPath = _options.name !== void 0 ? [..._options.basePath, _options.definitionPath, _options.name] : _options.basePath;
@@ -17247,7 +17247,7 @@ var getRefs = (options) => {
   };
 };
 
-// node_modules/zod-to-json-schema/dist/esm/errorMessages.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/errorMessages.js
 function addErrorMessage(res, key, errorMessage, refs) {
   if (!refs?.errorMessages)
     return;
@@ -17263,7 +17263,7 @@ function setResponseValueAndErrors(res, key, value, errorMessage, refs) {
   addErrorMessage(res, key, errorMessage, refs);
 }
 
-// node_modules/zod-to-json-schema/dist/esm/getRelativePath.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/getRelativePath.js
 var getRelativePath = (pathA, pathB) => {
   let i = 0;
   for (; i < pathA.length && i < pathB.length; i++) {
@@ -17273,7 +17273,7 @@ var getRelativePath = (pathA, pathB) => {
   return [(pathA.length - i).toString(), ...pathB.slice(i)].join("/");
 };
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/any.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/any.js
 function parseAnyDef(refs) {
   if (refs.target !== "openAi") {
     return {};
@@ -17289,7 +17289,7 @@ function parseAnyDef(refs) {
   };
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/array.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/array.js
 function parseArrayDef(def, refs) {
   const res = {
     type: "array"
@@ -17313,7 +17313,7 @@ function parseArrayDef(def, refs) {
   return res;
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/bigint.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/bigint.js
 function parseBigintDef(def, refs) {
   const res = {
     type: "integer",
@@ -17359,24 +17359,24 @@ function parseBigintDef(def, refs) {
   return res;
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/boolean.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/boolean.js
 function parseBooleanDef() {
   return {
     type: "boolean"
   };
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/branded.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/branded.js
 function parseBrandedDef(_def, refs) {
   return parseDef(_def.type._def, refs);
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/catch.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/catch.js
 var parseCatchDef = (def, refs) => {
   return parseDef(def.innerType._def, refs);
 };
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/date.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/date.js
 function parseDateDef(def, refs, overrideDateStrategy) {
   const strategy = overrideDateStrategy ?? refs.dateStrategy;
   if (Array.isArray(strategy)) {
@@ -17435,7 +17435,7 @@ var integerDateParser = (def, refs) => {
   return res;
 };
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/default.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/default.js
 function parseDefaultDef(_def, refs) {
   return {
     ...parseDef(_def.innerType._def, refs),
@@ -17443,12 +17443,12 @@ function parseDefaultDef(_def, refs) {
   };
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/effects.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/effects.js
 function parseEffectsDef(_def, refs) {
   return refs.effectStrategy === "input" ? parseDef(_def.schema._def, refs) : parseAnyDef(refs);
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/enum.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/enum.js
 function parseEnumDef(def) {
   return {
     type: "string",
@@ -17456,7 +17456,7 @@ function parseEnumDef(def) {
   };
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/intersection.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/intersection.js
 var isJsonSchema7AllOfType = (type) => {
   if ("type" in type && type.type === "string")
     return false;
@@ -17498,7 +17498,7 @@ function parseIntersectionDef(def, refs) {
   } : void 0;
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/literal.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/literal.js
 function parseLiteralDef(def, refs) {
   const parsedType2 = typeof def.value;
   if (parsedType2 !== "bigint" && parsedType2 !== "number" && parsedType2 !== "boolean" && parsedType2 !== "string") {
@@ -17518,7 +17518,7 @@ function parseLiteralDef(def, refs) {
   };
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/string.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/string.js
 var emojiRegex2 = void 0;
 var zodPatterns = {
   /**
@@ -17843,7 +17843,7 @@ function stringifyRegExpWithFlags(regex, refs) {
   return pattern;
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/record.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/record.js
 function parseRecordDef(def, refs) {
   if (refs.target === "openAi") {
     console.warn("Warning: OpenAI may not support records in schemas! Try an array of key-value pairs instead.");
@@ -17895,7 +17895,7 @@ function parseRecordDef(def, refs) {
   return schema;
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/map.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/map.js
 function parseMapDef(def, refs) {
   if (refs.mapStrategy === "record") {
     return parseRecordDef(def, refs);
@@ -17920,7 +17920,7 @@ function parseMapDef(def, refs) {
   };
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/nativeEnum.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/nativeEnum.js
 function parseNativeEnumDef(def) {
   const object3 = def.values;
   const actualKeys = Object.keys(def.values).filter((key) => {
@@ -17934,7 +17934,7 @@ function parseNativeEnumDef(def) {
   };
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/never.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/never.js
 function parseNeverDef(refs) {
   return refs.target === "openAi" ? void 0 : {
     not: parseAnyDef({
@@ -17944,7 +17944,7 @@ function parseNeverDef(refs) {
   };
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/null.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/null.js
 function parseNullDef(refs) {
   return refs.target === "openApi3" ? {
     enum: ["null"],
@@ -17954,7 +17954,7 @@ function parseNullDef(refs) {
   };
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/union.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/union.js
 var primitiveMappings = {
   ZodString: "string",
   ZodNumber: "number",
@@ -18022,7 +18022,7 @@ var asAnyOf = (def, refs) => {
   return anyOf.length ? { anyOf } : void 0;
 };
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/nullable.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/nullable.js
 function parseNullableDef(def, refs) {
   if (["ZodString", "ZodNumber", "ZodBigInt", "ZodBoolean", "ZodNull"].includes(def.innerType._def.typeName) && (!def.innerType._def.checks || !def.innerType._def.checks.length)) {
     if (refs.target === "openApi3") {
@@ -18054,7 +18054,7 @@ function parseNullableDef(def, refs) {
   return base && { anyOf: [base, { type: "null" }] };
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/number.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/number.js
 function parseNumberDef(def, refs) {
   const res = {
     type: "number"
@@ -18103,7 +18103,7 @@ function parseNumberDef(def, refs) {
   return res;
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/object.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/object.js
 function parseObjectDef(def, refs) {
   const forceOptionalIntoNullable = refs.target === "openAi";
   const result = {
@@ -18173,7 +18173,7 @@ function safeIsOptional(schema) {
   }
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/optional.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/optional.js
 var parseOptionalDef = (def, refs) => {
   if (refs.currentPath.toString() === refs.propertyPath?.toString()) {
     return parseDef(def.innerType._def, refs);
@@ -18192,7 +18192,7 @@ var parseOptionalDef = (def, refs) => {
   } : parseAnyDef(refs);
 };
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/pipeline.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/pipeline.js
 var parsePipelineDef = (def, refs) => {
   if (refs.pipeStrategy === "input") {
     return parseDef(def.in._def, refs);
@@ -18212,12 +18212,12 @@ var parsePipelineDef = (def, refs) => {
   };
 };
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/promise.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/promise.js
 function parsePromiseDef(def, refs) {
   return parseDef(def.type._def, refs);
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/set.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/set.js
 function parseSetDef(def, refs) {
   const items = parseDef(def.valueType._def, {
     ...refs,
@@ -18237,7 +18237,7 @@ function parseSetDef(def, refs) {
   return schema;
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/tuple.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/tuple.js
 function parseTupleDef(def, refs) {
   if (def.rest) {
     return {
@@ -18265,24 +18265,24 @@ function parseTupleDef(def, refs) {
   }
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/undefined.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/undefined.js
 function parseUndefinedDef(refs) {
   return {
     not: parseAnyDef(refs)
   };
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/unknown.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/unknown.js
 function parseUnknownDef(refs) {
   return parseAnyDef(refs);
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/readonly.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parsers/readonly.js
 var parseReadonlyDef = (def, refs) => {
   return parseDef(def.innerType._def, refs);
 };
 
-// node_modules/zod-to-json-schema/dist/esm/selectParser.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/selectParser.js
 var selectParser = (def, typeName, refs) => {
   switch (typeName) {
     case ZodFirstPartyTypeKind.ZodString:
@@ -18358,7 +18358,7 @@ var selectParser = (def, typeName, refs) => {
   }
 };
 
-// node_modules/zod-to-json-schema/dist/esm/parseDef.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/parseDef.js
 function parseDef(def, refs, forceResolution = false) {
   const seenItem = refs.seen.get(def);
   if (refs.override) {
@@ -18414,7 +18414,7 @@ var addMeta = (def, refs, jsonSchema) => {
   return jsonSchema;
 };
 
-// node_modules/zod-to-json-schema/dist/esm/zodToJsonSchema.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/zod-to-json-schema/dist/esm/zodToJsonSchema.js
 var zodToJsonSchema = (schema, options) => {
   const refs = getRefs(options);
   let definitions = typeof options === "object" && options.definitions ? Object.entries(options.definitions).reduce((acc, [name2, schema2]) => ({
@@ -18476,7 +18476,7 @@ var zodToJsonSchema = (schema, options) => {
   return combined;
 };
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/server/zod-json-schema-compat.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/server/zod-json-schema-compat.js
 function mapMiniTarget(t) {
   if (!t)
     return "draft-7";
@@ -18518,7 +18518,7 @@ function parseWithCompat(schema, data) {
   return result.data;
 }
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/shared/protocol.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/shared/protocol.js
 var DEFAULT_REQUEST_TIMEOUT_MSEC = 6e4;
 var Protocol = class {
   constructor(_options) {
@@ -19472,7 +19472,7 @@ function mergeCapabilities(base, additional) {
   return result;
 }
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/validation/ajv-provider.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/validation/ajv-provider.js
 var import_ajv = __toESM(require_ajv(), 1);
 var import_ajv_formats = __toESM(require_dist(), 1);
 function createDefaultAjvInstance() {
@@ -19540,7 +19540,7 @@ var AjvJsonSchemaValidator = class {
   }
 };
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/server.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/server.js
 var ExperimentalServerTasks = class {
   constructor(_server) {
     this._server = _server;
@@ -19753,7 +19753,7 @@ var ExperimentalServerTasks = class {
   }
 };
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/helpers.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/helpers.js
 function assertToolsCallTaskCapability(requests, method, entityName) {
   if (!requests) {
     throw new Error(`${entityName} does not support task creation (required for ${method})`);
@@ -19788,7 +19788,7 @@ function assertClientRequestTaskCapability(requests, method, entityName) {
   }
 }
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/server/index.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/server/index.js
 var Server = class extends Protocol {
   /**
    * Initializes this server with the given name and version information.
@@ -20159,7 +20159,7 @@ var Server = class extends Protocol {
   }
 };
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/server/completable.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/server/completable.js
 var COMPLETABLE_SYMBOL = /* @__PURE__ */ Symbol.for("mcp.completable");
 function isCompletable(schema) {
   return !!schema && typeof schema === "object" && COMPLETABLE_SYMBOL in schema;
@@ -20173,7 +20173,7 @@ var McpZodTypeKind;
   McpZodTypeKind2["Completable"] = "McpCompletable";
 })(McpZodTypeKind || (McpZodTypeKind = {}));
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/shared/toolNameValidation.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/shared/toolNameValidation.js
 var TOOL_NAME_REGEX = /^[A-Za-z0-9._-]{1,128}$/;
 function validateToolName(name) {
   const warnings = [];
@@ -20231,7 +20231,7 @@ function validateAndWarnToolName(name) {
   return result.isValid;
 }
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/mcp-server.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/mcp-server.js
 var ExperimentalMcpServerTasks = class {
   constructor(_mcpServer) {
     this._mcpServer = _mcpServer;
@@ -20246,7 +20246,7 @@ var ExperimentalMcpServerTasks = class {
   }
 };
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/server/mcp.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/server/mcp.js
 var McpServer = class {
   constructor(serverInfo, options) {
     this._registeredResources = {};
@@ -21038,10 +21038,10 @@ var EMPTY_COMPLETION_RESULT = {
   }
 };
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.js
 import process2 from "process";
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/shared/stdio.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/shared/stdio.js
 var STDIO_DEFAULT_MAX_BUFFER_SIZE = 10 * 1024 * 1024;
 var ReadBuffer = class {
   constructor(options) {
@@ -21078,7 +21078,7 @@ function serializeMessage(message) {
   return JSON.stringify(message) + "\n";
 }
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.js
+// ../../../../../../home/joze/Work/clocknext-mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.js
 var StdioServerTransport = class {
   constructor(_stdin = process2.stdin, _stdout = process2.stdout, options) {
     this._stdin = _stdin;
@@ -21146,7 +21146,7 @@ var StdioServerTransport = class {
 };
 
 // src/api.ts
-var DEFAULT_BASE_URL = "https://payments.clocknext.com";
+var DEFAULT_BASE_URL = "https://billing.clocknext.com";
 var DEFAULT_TIMEOUT_MS = 1e4;
 var MAX_ATTEMPTS = 5;
 var BASE_DELAY_MS = 200;
@@ -21294,11 +21294,11 @@ var ClocknextApi = class {
   }
   /**
    * Send one request, retrying transient failures when the method is
-   * replay-safe (GET / PUT / DELETE). Returns the unwrapped `result`.
+   * replay-safe (GET / PUT / DELETE) or the request says so (`replaySafe`). Returns the unwrapped `result`.
    */
   async request(options) {
     const url = this.buildUrl(options.path, options.query);
-    const replaySafe = options.method === "GET" || options.method === "PUT" || options.method === "DELETE";
+    const replaySafe = options.replaySafe === true || options.method === "GET" || options.method === "PUT" || options.method === "DELETE";
     const maxAttempts = replaySafe ? MAX_ATTEMPTS : 1;
     let attempt = 0;
     while (true) {
@@ -21414,12 +21414,56 @@ var ClocknextApi = class {
     }
   };
   // --- Catalogue: credits / outcomes / units / plans / composites ----------
-  credits = this.catalogue("/api/v1/credits", "credits", "credit");
-  outcomes = this.catalogue("/api/v1/outcomes", "outcomes", "outcome");
-  units = this.catalogue("/api/v1/units", "units", "unit");
+  credits = { ...this.catalogue("/api/v1/credits", "credits", "credit"), ...this.privateEntitlement("/api/v1/credits") };
+  outcomes = { ...this.catalogue("/api/v1/outcomes", "outcomes", "outcome"), ...this.privateEntitlement("/api/v1/outcomes") };
+  units = { ...this.catalogue("/api/v1/units", "units", "unit"), ...this.privateEntitlement("/api/v1/units") };
   plans = this.catalogue("/api/v1/plans", "plans", "plan");
   /** Composites have no DELETE on the API — retire one by archiving it. */
-  composites = this.catalogue("/api/v1/composites", "composites", "composite");
+  composites = {
+    ...this.catalogue("/api/v1/composites", "composites", "composite"),
+    ...this.privateEntitlement("/api/v1/composites")
+  };
+  /**
+   * Credit rules of one credit (SE-562), by the credit's id. No DELETE: a rule
+   * is turned off with `isActive: false`. `create` / `update` answer the rule
+   * and `moved` (the other rules whose priority changed).
+   */
+  creditRules = {
+    /** `GET /api/v1/credits/:creditId/rules` — in priority order (1 first). */
+    list: async (creditId2) => {
+      const result = await this.request({
+        method: "GET",
+        path: `${idPath("/api/v1/credits", creditId2)}/rules`
+      });
+      return result.rules ?? [];
+    },
+    /** `GET /api/v1/credits/:creditId/rules/:ruleId`. */
+    get: async (creditId2, ruleId) => {
+      const result = await this.request({
+        method: "GET",
+        path: idPath(`${idPath("/api/v1/credits", creditId2)}/rules`, ruleId)
+      });
+      return result.rule;
+    },
+    /** `POST /api/v1/credits/:creditId/rules`. */
+    create: async (creditId2, input) => {
+      const result = await this.request({
+        method: "POST",
+        path: `${idPath("/api/v1/credits", creditId2)}/rules`,
+        body: input
+      });
+      return { rule: result.rule, moved: result.moved ?? [] };
+    },
+    /** `PATCH /api/v1/credits/:creditId/rules/:ruleId` — partial. */
+    update: async (creditId2, ruleId, input) => {
+      const result = await this.request({
+        method: "PATCH",
+        path: idPath(`${idPath("/api/v1/credits", creditId2)}/rules`, ruleId),
+        body: input
+      });
+      return { rule: result.rule, moved: result.moved ?? [] };
+    }
+  };
   /**
    * The same five calls for every catalogue resource. `listKey` / `itemKey`
    * are the fields the server nests the result under, e.g. `{ credits: [...] }`
@@ -21475,6 +21519,32 @@ var ClocknextApi = class {
       }
     };
   }
+  /**
+   * Customer entitlements (SE-622): a PRIVATE credit / outcome / unit /
+   * composite given to one customer. Every call here can raise or void an
+   * invoice and may charge a saved card, so it gets the same 60s headroom as a
+   * purchase: a timeout would report failure for a write that DID go through.
+   * None is retried (all POST).
+   */
+  privateEntitlement(basePath) {
+    const timeoutMs = 6e4;
+    return {
+      /** `POST <base>` with `customer` — answers the whole result:
+       *  `{ created, <item>, purchase, invoice }` (not only the item). */
+      createWithCustomer: (input) => {
+        return this.request({ method: "POST", path: basePath, body: input, timeoutMs });
+      },
+      /** `POST <base>/:id/customer` → `{ entitlement, purchase, invoice }`
+       *  (`invoice` null for a metered add). */
+      addCustomer: (id, input) => {
+        return this.request({ method: "POST", path: `${idPath(basePath, id)}/customer`, body: input, timeoutMs });
+      },
+      /** `POST <base>/:id/customer/remove` (no body) → `{ entitlement, subscription }`. */
+      removeCustomer: (id) => {
+        return this.request({ method: "POST", path: `${idPath(basePath, id)}/customer/remove`, timeoutMs });
+      }
+    };
+  }
   // --- Customers ------------------------------------------------------------
   customers = {
     /** `POST /api/v1/customers`. */
@@ -21521,6 +21591,37 @@ var ClocknextApi = class {
         // one batch request; allow headroom
       });
     }
+  };
+  // --- Signals (read only) ---------------------------------------------------
+  signals = {
+    /**
+     * `GET /api/v1/signal/list` — one page of the Signal Log (SE-561). The
+     * edge serves it; the Payments host forwards it. Returns the API's
+     * `{ signals, nextCursor }` as is. Each `customFilters` entry is sent as
+     * its own `custom.<key>=<value>` parameter. An empty value is not sent.
+     */
+    list: (params = {}) => {
+      const query = {
+        status: params.status,
+        type: params.type,
+        customerId: params.customerId,
+        externalId: params.externalId,
+        from: params.from,
+        to: params.to,
+        cursor: params.cursor
+      };
+      for (const [key, value] of Object.entries(params.customFilters ?? {})) {
+        query[`custom.${key}`] = value;
+      }
+      return this.request({ method: "GET", path: "/api/v1/signal/list", query });
+    },
+    /**
+     * `POST /api/v1/signal/query` — one page (50) of groups of Success signals
+     * with the asked fields aggregated (SE-561). Same host and key as `list`.
+     * Returns the API's `{ groups, nextCursor }` as is. A POST that changes
+     * nothing, so a transient failure is retried like a GET.
+     */
+    query: (input = {}) => this.request({ method: "POST", path: "/api/v1/signal/query", body: input, replaySafe: true })
   };
   // --- Purchases -------------------------------------------------------------
   purchases = {
@@ -21649,6 +21750,130 @@ function registerAddModel(server, cnk) {
   );
 }
 
+// src/tools/customer-entitlements.ts
+var customerLineShape = {
+  customerId: external_exports.string().min(1).optional().describe("The Clocknext customer id (from clocknext_list_customers). Pass this or externalId."),
+  externalId: external_exports.string().min(1).optional().describe("Your own id for the customer (the customer's externalId), instead of customerId."),
+  billingMode: external_exports.enum(["ADVANCE", "ARREAR"]).describe(
+    "ADVANCE: the customer pays quantity \xD7 the entitlement's price at the start of each cycle (an invoice is raised at once). ARREAR (Metered): billed at the end of each cycle for what was used."
+  ),
+  quantity: external_exports.number().int().positive().optional().describe("REQUIRED for ADVANCE: the quantity granted each cycle, a whole number above 0. Not allowed for ARREAR."),
+  rollover: external_exports.boolean().optional().describe("ADVANCE only: carry what's left this cycle into the next one. Default false. Not allowed for ARREAR.")
+};
+function checkCustomerLine(line) {
+  if (!line.customerId && !line.externalId) {
+    return "Name the customer: pass customerId (from clocknext_list_customers) or externalId.";
+  }
+  if (line.billingMode === "ADVANCE") {
+    if (line.quantity === void 0) {
+      return "An ADVANCE line needs `quantity`: the quantity granted each cycle, a whole number above 0.";
+    }
+    return null;
+  }
+  if (line.quantity !== void 0) return "A metered (ARREAR) line has no `quantity`. Leave it out.";
+  if (line.rollover !== void 0) return "A metered (ARREAR) line has no `rollover`. Leave it out.";
+  return null;
+}
+function lineBody(line) {
+  const out = {};
+  for (const [key, value] of Object.entries(line)) {
+    if (value !== void 0) out[key] = value;
+  }
+  return out;
+}
+var privateCreateShape = {
+  private: external_exports.boolean().optional().describe(
+    "true makes this a PRIVATE entitlement: for ONE customer only, never on a plan. Default false. Can't be changed after the create."
+  ),
+  customer: external_exports.object(customerLineShape).optional().describe(
+    "Optional: give the new private entitlement to one customer at once. Needs `private: true` (else nothing is made). The customer must have a running subscription; if the customer can't be added, the whole create is refused and nothing is made. ADVANCE needs `quantity` and raises a real invoice at once (\u26D4 ask the user first, in a question of its own); ARREAR is metered. Leave it out to make the entitlement only, and give it later with clocknext_add_customer_to_<type>."
+  )
+};
+var PRIVATE_CREATE_RULES = [
+  "- `private: true` makes it for ONE customer only \u2014 it never goes on a plan, and it can't be made public later. Use it for a deal one customer has that the plans don't.",
+  "- `customer` (needs `private: true`) gives it to that customer at once, as one more line on their running subscription: ADVANCE (needs `quantity`; raises a real invoice of quantity \xD7 price at once \u2014 \u26D4 ask the user first, in a question of its own) or ARREAR (metered). If the customer can't be added (e.g. no running subscription), nothing is made. The answer then also has `purchase` and `invoice` (null when metered)."
+];
+function privateCreateFields(args) {
+  const isPrivate = args.private;
+  const customer = args.customer;
+  const fields2 = {};
+  if (isPrivate !== void 0) fields2.private = isPrivate;
+  if (customer !== void 0) {
+    if (isPrivate !== true) {
+      return { error: "`customer` needs `private: true`. Only a private entitlement is given to one customer. Nothing was made." };
+    }
+    const wrong = checkCustomerLine(customer);
+    if (wrong) return { error: `customer: ${wrong} Nothing was made.` };
+    fields2.customer = lineBody(customer);
+  }
+  return { fields: fields2 };
+}
+function registerCustomerEntitlementTools(server, cnk) {
+  const kinds = [
+    { kind: "credit", label: "credit", list: "clocknext_list_credits", api: cnk.credits },
+    { kind: "outcome", label: "outcome", list: "clocknext_list_outcomes", api: cnk.outcomes },
+    { kind: "unit", label: "unit", list: "clocknext_list_units", api: cnk.units },
+    { kind: "composite", label: "composite", list: "clocknext_list_composites", api: cnk.composites }
+  ];
+  for (const { kind, label, list, api } of kinds) {
+    server.registerTool(
+      `clocknext_add_customer_to_${kind}`,
+      {
+        title: `Clocknext: give a private ${label} to a customer`,
+        description: [
+          `Give a PRIVATE ${label} to ONE customer: it is added to that customer's running subscription as one more line. Returns \`entitlement\` (status PENDING until an advance invoice is paid, else ACTIVE), \`purchase\` (kind CUSTOMER_ENTITLEMENT) and \`invoice\` (null when metered).`,
+          "",
+          "Rules:",
+          "- \u26D4 ADVANCE raises a REAL invoice of quantity \xD7 price at once (real money on a live org). It is paid from the customer's invoice balance first, then charged to their saved card when auto-payment is on. Only call this after the user approved this exact add (customer, billing mode, quantity, amount) in a question asked ALONE \u2014 never bundled, never inferred from an earlier yes.",
+          "- ADVANCE needs `quantity` (whole, above 0) and may set `rollover`; ARREAR (metered) takes neither and bills what was used at the end of each cycle.",
+          `- Only a private ${label} can be given (make one with clocknext_create_${kind} and \`private: true\`; ids from ${list}). It must not be archived, and only one customer at a time can hold it \u2014 remove the current holder first.`,
+          "- The customer needs a running subscription (not on a free plan, not on hold, not ending).",
+          `- To end it, use clocknext_remove_customer_from_${kind}.`
+        ].join("\n"),
+        inputSchema: {
+          id: external_exports.string().min(1).describe(`The private ${label}'s id (from ${list}).`),
+          ...customerLineShape
+        },
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }
+      },
+      async ({ id, ...line }) => {
+        const wrong = checkCustomerLine(line);
+        if (wrong) return errorResult(wrong);
+        try {
+          return jsonResult(await api.addCustomer(id, lineBody(line)));
+        } catch (err) {
+          return errorResult(errMsg(err));
+        }
+      }
+    );
+    server.registerTool(
+      `clocknext_remove_customer_from_${kind}`,
+      {
+        title: `Clocknext: remove the customer from a private ${label}`,
+        description: [
+          `Remove the customer who holds a private ${label}. It ends at once and the customer stops being billed for it. Returns \`entitlement\` (status REMOVED) and the customer's \`subscription\` (may be null).`,
+          "",
+          "Rules:",
+          "- \u26D4 Changes what a real customer is billed and can't be undone (giving it back is a new add, with a new invoice for ADVANCE). Only call this after the user approved removing this exact customer in a question asked ALONE.",
+          "- Metered (ARREAR): the usage up to now is still billed at the end of the cycle.",
+          "- ADVANCE: the unused balance is written off \u2014 no refund. If its invoice is still unpaid, that invoice is voided.",
+          "- Refused (409) when nobody holds it, or (ADVANCE) when a package adds to the same entitlement for this customer \u2014 remove the package first.",
+          `- The ${label} itself stays; give it to a customer again with clocknext_add_customer_to_${kind}.`
+        ].join("\n"),
+        inputSchema: { id: external_exports.string().min(1).describe(`The private ${label}'s id (from ${list}).`) },
+        annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }
+      },
+      async ({ id }) => {
+        try {
+          return jsonResult(await api.removeCustomer(id));
+        } catch (err) {
+          return errorResult(errMsg(err));
+        }
+      }
+    );
+  }
+}
+
 // src/tools/catalogue.ts
 var mixerLine = external_exports.object({
   model: external_exports.string().min(1).describe(
@@ -21660,6 +21885,9 @@ var mixerLine = external_exports.object({
   cachePct: external_exports.number().int().min(0).max(100).default(0).describe("Percent that are cache-READ tokens (whole number). Default 0."),
   cacheWritePct: external_exports.number().int().min(0).max(100).default(0).describe(
     "Percent that are cache-WRITE tokens (whole number). Default 0. Only for a model that has a cache-write price (cacheWritePrice in clocknext_list_models); must be 0 otherwise."
+  ),
+  tools: external_exports.record(external_exports.string().min(1), external_exports.number().min(0).max(1e9)).optional().describe(
+    `Optional. The provider tools one LLM call uses on this model, on average: tool key \u2192 average quantity per response, 0 to 1,000,000,000, decimals allowed (e.g. { web_search: 2 }). Keys are those of the help docs' "Tools a call used": OpenAI web_search, web_search_preview, file_search, file_search_storage, container_1g/4g/16g/64g, chatkit_storage; Claude (Anthropic) web_search, web_fetch (free), code_execution (minutes: 5 per request that runs code), session_runtime (Managed Agents minutes). Their cost, average \xD7 the model's tool price, is in the base price (gpt-5.4, 1M input tokens at $2.50/M and web_search: 2 \u2192 2.52; claude-sonnet-5-5, 1M input tokens at $2/M and code_execution: 5 \u2192 2.004166665). A key the model has no price for (a typo, or another provider's key) is refused by the server (400) and nothing is saved.`
   )
 }).refine(
   (l) => l.inputPct + l.outputPct + (l.cachePct ?? 0) + (l.cacheWritePct ?? 0) === 100,
@@ -21715,7 +21943,11 @@ async function computeMixerBase(cnk, lines) {
       input: line.inputPct,
       output: line.outputPct,
       cache: cachePct,
-      cacheWrite: cacheWritePct
+      cacheWrite: cacheWritePct,
+      // Sent as given; an empty map is no tools, so no key. The server prices
+      // them (GET /api/v1/models has no tool prices, so `basePrice` here is
+      // the token part only) and refuses a key the model has no price for.
+      ...line.tools && Object.keys(line.tools).length > 0 ? { tools: { ...line.tools } } : {}
     });
   }
   return { ok: true, basePrice, bundle };
@@ -21835,7 +22067,7 @@ function definedOnly(args) {
   return out;
 }
 function registerCrud(server, opts) {
-  const { resource, plural, api, input, desc, priceCreate, priceUpdate } = opts;
+  const { resource, plural, api, input, desc, priceCreate, priceUpdate, privateOnCreate } = opts;
   server.registerTool(
     `clocknext_list_${plural}`,
     {
@@ -21882,16 +22114,27 @@ function registerCrud(server, opts) {
     {
       title: `Clocknext: create ${resource}`,
       description: desc.create,
-      inputSchema: input,
+      inputSchema: privateOnCreate ? { ...input, ...privateCreateShape } : input,
       annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: true }
     },
     async (args) => {
       try {
-        let payload = definedOnly(args);
+        let extra = {};
+        if (privateOnCreate) {
+          const fields2 = privateCreateFields(args);
+          if ("error" in fields2) return errorResult(fields2.error);
+          extra = fields2.fields;
+        }
+        const { private: _private, customer: _customer, ...rest } = args;
+        let payload = definedOnly(rest);
         if (priceCreate) {
-          const priced = await priceCreate(args);
+          const priced = await priceCreate(rest);
           if ("error" in priced) return errorResult(priced.error);
           payload = priced;
+        }
+        payload = { ...payload, ...extra };
+        if (payload.customer !== void 0 && api.createWithCustomer) {
+          return jsonResult(await api.createWithCustomer(payload));
         }
         const res = await api.create(payload);
         return jsonResult(res ?? { ok: true });
@@ -22064,7 +22307,7 @@ function registerCatalogueTools(server, cnk) {
         "- Set useWalletForArrear:true to pay metered (ARREAR) usage from the plan's prepaid WALLET as it happens (one invoice/cycle, wallet may go negative) instead of a separate cycle-end arrear invoice. Requires >=1 ARREAR credit/outcome/unit/composite AND an ADVANCE WALLET component, or the backend rejects it (400).",
         "- FREE plans must be ADVANCE-only with no FLAT component, and never roll over.",
         "- A plan name already in use is refused (409). The currency is the workspace's primary currency (Settings \u2192 Organization \u2192 Currencies); it can't be chosen here.",
-        "- Creates a real, sellable plan \u2014 get pricing right first. Prefer the plan builder in the Clocknext product (https://payments.clocknext.com/plans); this is the fallback."
+        "- Creates a real, sellable plan \u2014 get pricing right first. Prefer the plan builder in the Clocknext product (https://billing.clocknext.com/plans); this is the fallback."
       ].join("\n"),
       update: [
         "Update a plan by id.",
@@ -22095,23 +22338,27 @@ function registerCatalogueTools(server, cnk) {
       get: (id) => cnk.credits.get(id),
       create: (i) => cnk.credits.create(i),
       update: (id, i) => cnk.credits.update(id, i),
-      setActive: (id, a) => cnk.credits.setActive(id, a)
+      setActive: (id, a) => cnk.credits.setActive(id, a),
+      createWithCustomer: (i) => cnk.credits.createWithCustomer(i)
     },
+    privateOnCreate: true,
     input: creditInput,
     priceCreate: (args) => creditBody(cnk, args, true),
     priceUpdate: (args) => creditBody(cnk, args, false),
     desc: {
       list: "List the organisation's credit types (id, name, agentKey, price, model bundle, active). Find a credit id to reference from a plan's CREDIT component.",
-      get: "Get one credit type's configuration by id \u2014 name, agentKey, description, pricing (base price, margin, price per credit, model bundle) and active state. Usage figures aren't returned.",
+      get: "Get one credit type's configuration by id \u2014 name, agentKey, description, pricing (base price, margin, price per credit, model bundle), active state, and `private` with `customer` (who holds a private one, or null). Usage figures aren't returned.",
       create: [
         "Create a credit \u2014 a token-metered entitlement your product draws down against its `agentKey`.",
         "",
         "Rules:",
         "- Price is model-grounded: give the `models` mixer + `marginPercent`. The mixer is saved as the credit's model bundle and the server works out the base price and price-per-credit from the models' live prices. Never hand-typed.",
         "- Each mixer line's input/output/cache/cacheWrite shares must total 100; cacheWritePct only on a model with a cache-write price.",
+        "- A mixer line may add `tools`: the provider tools one call uses on average (e.g. { web_search: 2 }). Their cost is in the base price. A key the model has no price for is refused (400), nothing saved.",
         "- Enable the models you price against first (clocknext_add_model / _list_models).",
-        "- Prefer the credits builder in the Clocknext product (https://payments.clocknext.com/credits) \u2014 its live preview shows the price as you build it. This tool saves the same per-model mix, so the credit opens with its calculator filled in.",
-        "- A plan grants the credit via a CREDIT component referencing its id. A name or agentKey already in use is refused (409)."
+        "- Prefer the credits builder in the Clocknext product (https://billing.clocknext.com/credits) \u2014 its live preview shows the price as you build it. This tool saves the same per-model mix, so the credit opens with its calculator filled in.",
+        "- A plan grants the credit via a CREDIT component referencing its id. A name or agentKey already in use is refused (409).",
+        ...PRIVATE_CREATE_RULES
       ].join("\n"),
       update: [
         "Update a credit by id.",
@@ -22119,6 +22366,7 @@ function registerCatalogueTools(server, cnk) {
         "Rules:",
         PARTIAL_UPDATE_RULE,
         "- Send `models` to re-price from a new mixer; leave it out to keep the current price (a new marginPercent is applied on top of the stored base price).",
+        "- `models` sent is the complete new mixer: a line sent without `tools` has none, so re-pricing without `tools` removes the tools the credit had (read them with clocknext_get_credit first).",
         "- Changing `agentKey` re-points which runtime signals map here \u2014 do it deliberately."
       ].join("\n"),
       archive: [
@@ -22139,30 +22387,34 @@ function registerCatalogueTools(server, cnk) {
       get: (id) => cnk.outcomes.get(id),
       create: (i) => cnk.outcomes.create(i),
       update: (id, i) => cnk.outcomes.update(id, i),
-      setActive: (id, a) => cnk.outcomes.setActive(id, a)
+      setActive: (id, a) => cnk.outcomes.setActive(id, a),
+      createWithCustomer: (i) => cnk.outcomes.createWithCustomer(i)
     },
+    privateOnCreate: true,
     input: outcomeInput,
     priceCreate: (args) => outcomeBody(cnk, args, true),
     priceUpdate: (args) => outcomeBody(cnk, args, false),
     desc: {
       list: "List the organisation's outcome types (id, name, base price, price, active). Find an outcome id to reference from a plan's OUTCOME component.",
-      get: "Get one outcome type's configuration by id \u2014 name, agentKey, pricing, active state and every step (id, name, agentKey, order, base price, model bundle). Usage figures aren't returned.",
+      get: "Get one outcome type's configuration by id \u2014 name, agentKey, pricing, active state, every step (id, name, agentKey, order, base price, model bundle), and `private` with `customer` (who holds a private one, or null). Usage figures aren't returned.",
       create: [
         "Create an outcome \u2014 a multi-step LLM deliverable billed per COMPLETED outcome. Each of the 1\u201350 `steps` has its own `agentKey` and model mixer.",
         "",
         "Rules:",
         "- TWO kinds of agent key, both required and both unique org-wide, in separate namespaces: the outcome's own top-level `agentKey` (its identity), and each step's `agentKey` (what usage is reported against). Never reuse one as the other.",
         "- Price is model-grounded: each step's mixer is saved as its model bundle; the server works out each step's base cost from live model prices, sums them, then applies `marginPercent`. Never hand-typed.",
+        "- A step's mixer line may add `tools`: the provider tools one call uses on average. Their cost is in the step's base price. A key the model has no price for is refused (400), nothing saved.",
         "- Every step is an LLM step. A fixed-cost / non-LLM event (an upload, an export) is a UNIT, not an outcome step.",
-        "- Prefer the outcomes builder in the Clocknext product (https://payments.clocknext.com/outcomes); this is the fallback.",
-        "- A plan grants it via an OUTCOME component referencing its id."
+        "- Prefer the outcomes builder in the Clocknext product (https://billing.clocknext.com/outcomes); this is the fallback.",
+        "- A plan grants it via an OUTCOME component referencing its id.",
+        ...PRIVATE_CREATE_RULES
       ].join("\n"),
       update: [
         "Update an outcome by id.",
         "",
         "Rules:",
         PARTIAL_UPDATE_RULE,
-        "- Leave `steps` out and the steps are untouched. If you send it, it is the complete step list: an existing step keeps its id when you pass that `id` (from clocknext_get_outcome) or the same agentKey; leave `models` out on an existing step to keep its price; stored steps you leave out are removed.",
+        "- Leave `steps` out and the steps are untouched. If you send it, it is the complete step list: an existing step keeps its id when you pass that `id` (from clocknext_get_outcome) or the same agentKey; leave `models` out on an existing step to keep its price; stored steps you leave out are removed. A step's `models` sent is its complete new mixer: a line without `tools` has none, so this removes tools the step had.",
         "- Step agent keys are the runtime binding \u2014 change them deliberately."
       ].join("\n"),
       archive: [
@@ -22183,12 +22435,14 @@ function registerCatalogueTools(server, cnk) {
       get: (id) => cnk.units.get(id),
       create: (i) => cnk.units.create(i),
       update: (id, i) => cnk.units.update(id, i),
-      setActive: (id, a) => cnk.units.setActive(id, a)
+      setActive: (id, a) => cnk.units.setActive(id, a),
+      createWithCustomer: (i) => cnk.units.createWithCustomer(i)
     },
+    privateOnCreate: true,
     input: unitInput,
     desc: {
       list: "List the organisation's unit types (id, name, pricing type, active). Find a unit id to reference from a plan's UNIT component.",
-      get: "Get one unit type's configuration by id \u2014 name, agentKey, pricing type, flat price or tiers, and active state. Usage figures aren't returned.",
+      get: "Get one unit type's configuration by id \u2014 name, agentKey, pricing type, flat price or tiers, active state, and `private` with `customer` (who holds a private one, or null). Usage figures aren't returned.",
       create: [
         "Create a unit \u2014 a metered usage unit for FIXED-COST / non-LLM events (an upload, an export, a seat): one event = one unit, no tokens.",
         "",
@@ -22196,8 +22450,9 @@ function registerCatalogueTools(server, cnk) {
         "- Price it FLAT (single `flatPrice` per event, default 0) or tiered (pricingType SLAB or VOLUME with `tiers` \u2014 limits rising, and the last tier upTo:null).",
         "- Only a FLAT unit can go inside a composite.",
         "- Reported against a stable `agentKey`, matched exactly (case included) \u2014 its durable identity, unique org-wide (409 if taken).",
-        "- Prefer the units builder in the Clocknext product (https://payments.clocknext.com/units); this is the fallback.",
-        "- A plan meters it via a UNIT component referencing its id."
+        "- Prefer the units builder in the Clocknext product (https://billing.clocknext.com/units); this is the fallback.",
+        "- A plan meters it via a UNIT component referencing its id.",
+        ...PRIVATE_CREATE_RULES
       ].join("\n"),
       update: [
         "Update a unit by id.",
@@ -22264,7 +22519,10 @@ function registerCompositeTools(server, cnk) {
         "- `price` is what ONE occurrence costs once a plan sells this. Creating a composite CHARGES NOBODY: an invoice is built from plan components, never from a catalogue entry.",
         "- To actually bill it, add it to a plan with clocknext_create_plan / clocknext_update_plan as a line of type COMPOSITE, passing the id this tool returns as `compositeId`, plus a billingMode and, for ADVANCE, a quantity \u2014 that quantity is a prepaid pool of slots shared across the wrapped items. Tell the user this second step is required, or they will wonder why a composite they created bills nothing.",
         "- It can be changed later with clocknext_update_composite \u2014 but renaming `refId` cuts live traffic over at once (signals still sending the old tag go untagged, silently), so get refId right first time.",
-        "- A name or refId already in use is refused (409)."
+        "- A name or refId already in use is refused (409).",
+        ...PRIVATE_CREATE_RULES.map(
+          (rule) => rule.replace("it never goes on a plan", "it never goes on a plan, so it bills only through the customer it is given to")
+        )
       ].join("\n"),
       inputSchema: {
         name: external_exports.string().min(1).max(80).describe("Human-readable name, e.g. 'Voice AI call'."),
@@ -22277,7 +22535,8 @@ function registerCompositeTools(server, cnk) {
         description: external_exports.string().max(400).optional().describe("Optional note about what this bundle represents."),
         creditIds: external_exports.array(external_exports.string()).optional().describe("Credit ids to restrict this composite to (from clocknext_list_credits)."),
         outcomeIds: external_exports.array(external_exports.string()).optional().describe("Outcome ids to restrict this composite to (from clocknext_list_outcomes)."),
-        unitIds: external_exports.array(external_exports.string()).optional().describe("Unit ids to restrict this composite to (from clocknext_list_units).")
+        unitIds: external_exports.array(external_exports.string()).optional().describe("Unit ids to restrict this composite to (from clocknext_list_units)."),
+        ...privateCreateShape
       },
       annotations: {
         readOnlyHint: false,
@@ -22286,7 +22545,10 @@ function registerCompositeTools(server, cnk) {
         openWorldHint: true
       }
     },
-    async ({ name, refId, price, description, creditIds, outcomeIds, unitIds }) => {
+    async (args) => {
+      const { name, refId, price, description, creditIds, outcomeIds, unitIds } = args;
+      const extra = privateCreateFields(args);
+      if ("error" in extra) return errorResult(extra.error);
       const total = (creditIds?.length ?? 0) + (outcomeIds?.length ?? 0) + (unitIds?.length ?? 0);
       if (total === 0) {
         return errorResult(
@@ -22294,19 +22556,20 @@ function registerCompositeTools(server, cnk) {
         );
       }
       try {
-        return jsonResult(
-          await cnk.composites.create({
-            name,
-            refId,
-            price,
-            ...description ? { description } : {},
-            entitlements: {
-              ...creditIds?.length ? { creditIds } : {},
-              ...outcomeIds?.length ? { outcomeIds } : {},
-              ...unitIds?.length ? { unitIds } : {}
-            }
-          })
-        );
+        const body = {
+          name,
+          refId,
+          price,
+          ...description ? { description } : {},
+          entitlements: {
+            ...creditIds?.length ? { creditIds } : {},
+            ...outcomeIds?.length ? { outcomeIds } : {},
+            ...unitIds?.length ? { unitIds } : {}
+          },
+          ...extra.fields
+        };
+        if (extra.fields.customer !== void 0) return jsonResult(await cnk.composites.createWithCustomer(body));
+        return jsonResult(await cnk.composites.create(body));
       } catch (err) {
         return errorResult(errMsg(err));
       }
@@ -22316,7 +22579,7 @@ function registerCompositeTools(server, cnk) {
     "clocknext_get_composite",
     {
       title: "Clocknext: get composite",
-      description: "Get one composite in full by id \u2014 name, refId, price, description, active state, and the credits / outcomes / units it wraps (with their agentKeys).",
+      description: "Get one composite in full by id \u2014 name, refId, price, description, active state, the credits / outcomes / units it wraps (with their agentKeys), and `private` with `customer` (who holds a private one, or null).",
       inputSchema: { id: external_exports.string().describe("The composite id (from clocknext_list_composites).") },
       annotations: { readOnlyHint: true, openWorldHint: true }
     },
@@ -22419,6 +22682,153 @@ function registerCompositeTools(server, cnk) {
   );
 }
 
+// src/tools/credit-rules.ts
+var creditId = external_exports.string().min(1).describe("The credit's id (from clocknext_list_credits) \u2014 not its agentKey.");
+var condition = external_exports.object({
+  fieldPath: external_exports.string().min(1).describe(
+    [
+      "The signal field the condition reads:",
+      "modelName \u2014 the model; `value` is an enabled model id from clocknext_list_models (e.g. 'gpt-4o'), never a display name.",
+      "status \u2014 SUCCESS, FAILURE or PENDING.",
+      "inputTokens / outputTokens / cacheTokens / totalTokens \u2014 numbers.",
+      "providedCost \u2014 what the call cost at the provider, in USD, tool cost (the signal's usage.tools) included.",
+      "customerId \u2014 a customer id of this workspace (archived customers are allowed).",
+      "custom.<key> \u2014 a key of the signal's `custom` object; needs valueType."
+    ].join(" ")
+  ),
+  operator: external_exports.enum(["EQ", "NEQ", "GT", "GTE", "LT", "LTE", "CONTAINS", "STARTS_WITH", "ENDS_WITH"]).describe("How the signal's value is compared with `value`."),
+  valueType: external_exports.enum(["STRING", "NUMBER", "BOOLEAN"]).optional().describe("Required for a custom.<key> field only; a built-in field knows its type."),
+  value: external_exports.string().min(1).describe("Always a string, also for a number ('10000')."),
+  joiner: external_exports.enum(["AND", "OR"]).nullable().optional().describe("Joins this condition to the one before it. Ignored on the first. Default AND.")
+});
+var ruleFields = {
+  name: external_exports.string().min(1).max(120).describe("Rule name, 1\u2013120 characters."),
+  description: external_exports.string().max(500).nullable().optional().describe("Up to 500 characters; null clears it."),
+  mode: external_exports.enum(["MARGIN", "CREDIT"]).describe("MARGIN: the matching signal is priced with marginPercent. CREDIT: it costs creditsValue credits."),
+  marginPercent: external_exports.number().nullable().optional().describe("MARGIN only (required there): the margin in percent, -100 or more."),
+  creditsValue: external_exports.number().nullable().optional().describe("CREDIT only (required there): the credits charged per matching signal, 0 or more."),
+  isActive: external_exports.boolean().optional().describe("Default true. false turns the rule off without deleting it."),
+  priority: external_exports.number().int().min(1).nullable().optional().describe(
+    "1 runs first. A number puts the rule there and the rules from there on move down one (they come back in `moved`). Left out, null or past the end: last."
+  ),
+  conditions: external_exports.array(condition).min(1).describe("At least one. The same conditions as another rule of the credit are refused (409).")
+};
+function sentOnly(args) {
+  return Object.fromEntries(Object.entries(args).filter(([, v]) => v !== void 0));
+}
+function registerCreditRuleTools(server, cnk) {
+  server.registerTool(
+    "clocknext_list_credit_rules",
+    {
+      title: "Clocknext: list credit rules",
+      description: [
+        "List a credit's rules in priority order (1 runs first). Each rule has its conditions, its mode (MARGIN with marginPercent, or CREDIT with creditsValue) and isActive.",
+        "",
+        "Rules:",
+        "- The first ACTIVE rule whose conditions match a signal sets that signal's price; a signal no rule matches is priced by the credit itself.",
+        "- A modelName condition reads back as the model id; when no enabled model has the stored name any more, the stored name comes back.",
+        "- Needs the Credit rules feature; a locked feature is a 403 naming CREDIT_RULES."
+      ].join("\n"),
+      inputSchema: { creditId },
+      annotations: { readOnlyHint: true, openWorldHint: true }
+    },
+    async ({ creditId: id }) => {
+      try {
+        const rules = await cnk.creditRules.list(id);
+        return jsonResult({ count: rules.length, rules });
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+  server.registerTool(
+    "clocknext_get_credit_rule",
+    {
+      title: "Clocknext: get credit rule",
+      description: "One rule of a credit, with its conditions and priority (1 runs first).",
+      inputSchema: { creditId, ruleId: external_exports.string().min(1).describe("The rule's id (from clocknext_list_credit_rules).") },
+      annotations: { readOnlyHint: true, openWorldHint: true }
+    },
+    async ({ creditId: id, ruleId }) => {
+      try {
+        return jsonResult(await cnk.creditRules.get(id, ruleId));
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+  server.registerTool(
+    "clocknext_create_credit_rule",
+    {
+      title: "Clocknext: create credit rule",
+      description: [
+        "Create a rule that changes the price of a credit's signals when they match its conditions \u2014 e.g. a higher margin for gpt-4o, or a fixed 5 credits for prompts over 10,000 input tokens.",
+        "",
+        "Rules:",
+        "- priority: 1 runs first. A number inserts the rule there and moves the rules from there on down one; left out puts it last. The answer has the new rule and `moved` (the other rules whose priority changed).",
+        "- A modelName condition takes an enabled model id from clocknext_list_models (e.g. 'gpt-4o'); an unknown or archived model is refused (400).",
+        "- A customerId condition takes a customer id of this workspace.",
+        "- A custom.<key> condition needs valueType (STRING, NUMBER or BOOLEAN); a built-in field does not.",
+        "- Conditions are joined by each one's joiner (AND by default).",
+        "- The same conditions as another rule of the credit are refused (409 CREDIT_RULE_DUPLICATE): change that rule with clocknext_update_credit_rule instead.",
+        "- It takes effect on the next signal. Tell the user which signals it reprices."
+      ].join("\n"),
+      inputSchema: { creditId, ...ruleFields },
+      annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: true }
+    },
+    async (args) => {
+      try {
+        const { creditId: id, ...rest } = args;
+        return jsonResult(await cnk.creditRules.create(id, sentOnly(rest)));
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+  server.registerTool(
+    "clocknext_update_credit_rule",
+    {
+      title: "Clocknext: update credit rule",
+      description: [
+        "Change a credit rule. PARTIAL: only the fields sent change.",
+        "",
+        "Rules:",
+        "- `conditions`, if sent, replaces the whole list: re-send every condition you want to keep (read them with clocknext_get_credit_rule).",
+        "- priority: a number moves the rule there and the rules in between shift one place; null or left out keeps its place. The answer has the rule and `moved` (the other rules whose priority changed).",
+        "- isActive: false turns the rule off, true turns it back on. There is no delete.",
+        "- Switching mode needs the new mode's value (marginPercent for MARGIN, creditsValue for CREDIT)."
+      ].join("\n"),
+      inputSchema: {
+        creditId,
+        ruleId: external_exports.string().min(1).describe("The rule's id (from clocknext_list_credit_rules)."),
+        name: ruleFields.name.optional(),
+        description: ruleFields.description,
+        mode: ruleFields.mode.optional(),
+        marginPercent: ruleFields.marginPercent,
+        creditsValue: ruleFields.creditsValue,
+        isActive: ruleFields.isActive,
+        priority: ruleFields.priority.describe(
+          "1 runs first. A number moves the rule there; null or left out keeps its place."
+        ),
+        conditions: ruleFields.conditions.optional()
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: true }
+    },
+    async (args) => {
+      try {
+        const { creditId: id, ruleId, ...rest } = args;
+        const payload = sentOnly(rest);
+        if (Object.keys(payload).length === 0) {
+          return errorResult("Nothing to update \u2014 pass the creditId, the ruleId and at least one field to change.");
+        }
+        return jsonResult(await cnk.creditRules.update(id, ruleId, payload));
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+}
+
 // src/tools/customers.ts
 var customerFields = {
   name: external_exports.string().min(1).describe("Customer / company name."),
@@ -22436,7 +22846,7 @@ var customerFields = {
   taxId: external_exports.string().nullish().describe("Tax identifier shown on invoices (VAT / GST / EIN\u2026)."),
   notes: external_exports.string().nullish().describe("Internal notes about the customer."),
   logoUrl: external_exports.string().nullish().describe("URL of the customer's logo image."),
-  currencyCode: external_exports.string().optional().describe("ISO 4217 (3 letters); must be enabled for the org. Defaults to the org currency.")
+  currencyCode: external_exports.string().optional().describe("ISO 4217 (3 letters); must be enabled for the org. Defaults to the org currency. A label only: every invoice and charge is USD, and Stripe, Paddle or the customer's bank converts.")
 };
 var customerObject = external_exports.object(customerFields);
 function registerCustomerTools(server, cnk) {
@@ -22540,6 +22950,7 @@ function registerCustomerTools(server, cnk) {
         "Rules:",
         "- \u26D4 Raises a REAL invoice (real money on a live org). Only call this after the user explicitly approved this purchase in a question dedicated to it alone \u2014 never bundled with another question, never inferred from an earlier yes.",
         "- \u26D4 If the customer already has a scheduled/active purchase, the new one AUTO-CANCELS it when it activates (old status\u2192CANCELLED, its open invoices voided, credit balances reset \u2014 this is how 'change plan' works). Check clocknext_get_customer_plan first and SAY SO in the approval question.",
+        "- autoPayment: true pays the first invoice right away from the invoice balance and the saved card. Leave it unset for a test.",
         "- Do this after clocknext_create_customer + clocknext_create_plan.",
         "- A usage signal only prices if the customer has an active plan whose components match the meter (credit / outcome / unit)."
       ].join("\n"),
@@ -22548,7 +22959,9 @@ function registerCustomerTools(server, cnk) {
         planId: external_exports.string().describe("Plan id (from clocknext_create_plan / _list_plans)."),
         billingDate: external_exports.string().optional().describe("YYYY-MM-DD. Default today; must be a valid, non-past date."),
         notes: external_exports.string().optional().describe("Internal notes for this purchase."),
-        autoPayment: external_exports.boolean().optional().describe("Charge automatically when the invoice is due.")
+        autoPayment: external_exports.boolean().optional().describe(
+          `true: the FIRST invoice is paid at once \u2014 the customer's invoice balance first, then their saved card (charged right after the call; the answer's invoice has autoPayment.status "PROCESSING" and no payUrl) \u2014 and later invoices are charged to the saved card. \u26D4 This moves real money; leave it unset/false for a test. Unset/false: nothing is paid for them, the first invoice waits for its payUrl.`
+        )
       },
       annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: true }
     },
@@ -22727,6 +23140,198 @@ function registerSearchDocs(server) {
   );
 }
 
+// src/tools/signals.ts
+var BUILT_IN_TERMS = ["customer", "member", "model", "provider", "credit", "outcome", "unit", "composite"];
+var CUSTOM_PREFIX = "custom.";
+var CUSTOM_KEY_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
+var MAX_TERMS = 3;
+var DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+var SIGNAL_TYPES = ["WALLET", "CREDIT", "UNIT", "OUTCOME", "COMPOSITE"];
+var QUERY_FIELDS = [
+  "signals",
+  "providerCost",
+  "customerCost",
+  "creditsUsed",
+  "unitsUsed",
+  "outcomesUsed",
+  "compositesUsed"
+];
+var QUERY_FUNCTIONS = ["SUM", "AVG", "MIN", "MAX"];
+var QUERY_FILTER_KEYS = ["customerId", "externalId", "type", "from", "to"];
+var keyRule = (key) => `custom key "${key}" must be 1\u201364 letters, digits, _ . or -.`;
+var orList = (items) => `${items.slice(0, -1).join(", ")} or ${items[items.length - 1]}`;
+var issue2 = (ctx, message) => ctx.addIssue({ code: external_exports.ZodIssueCode.custom, message });
+function termRefusal(term) {
+  if (term.startsWith(CUSTOM_PREFIX)) {
+    const key = term.slice(CUSTOM_PREFIX.length);
+    return CUSTOM_KEY_PATTERN.test(key) ? null : keyRule(key);
+  }
+  if (!BUILT_IN_TERMS.includes(term)) {
+    return `groupBy term "${term}" is not known. Use customer, member, model, provider, credit, outcome, unit, composite or custom.<key>.`;
+  }
+  return null;
+}
+var groupBy = external_exports.array(external_exports.string()).superRefine((terms, ctx) => {
+  if (terms.length > MAX_TERMS) return issue2(ctx, `groupBy takes at most ${MAX_TERMS} terms.`);
+  const seen = /* @__PURE__ */ new Set();
+  for (const term of terms) {
+    const refusal = termRefusal(term);
+    if (refusal !== null) return issue2(ctx, refusal);
+    if (seen.has(term)) return issue2(ctx, `groupBy term "${term}" is sent twice.`);
+    seen.add(term);
+  }
+}).optional().describe(
+  [
+    "0\u20133 group-by terms. Built in: customer, member, model, provider, credit, outcome, unit, composite.",
+    "A custom field: custom.<key>, a key the signals send in their `custom` block (e.g. custom.workforce).",
+    "Left out or []: no grouping \u2014 one entry with `group: {}` and the totals of every matching signal."
+  ].join(" ")
+);
+var fields = external_exports.array(external_exports.union([external_exports.string(), external_exports.record(external_exports.string(), external_exports.string())])).min(1, "`fields` must be a list of 1 or more fields.").superRefine((entries, ctx) => {
+  const seen = /* @__PURE__ */ new Set();
+  for (const entry of entries) {
+    let name;
+    let fn = "SUM";
+    if (typeof entry === "string") {
+      name = entry;
+    } else if (Object.keys(entry).length === 1) {
+      [name] = Object.keys(entry);
+      fn = entry[name];
+    } else {
+      return issue2(ctx, 'Each entry of `fields` must be a field name, or one field with its function, e.g. { "creditsUsed": "AVG" }.');
+    }
+    if (!QUERY_FIELDS.includes(name)) {
+      return issue2(ctx, `Field "${name}" cannot be aggregated. Use ${orList(QUERY_FIELDS)}.`);
+    }
+    if (!QUERY_FUNCTIONS.includes(fn)) {
+      return issue2(ctx, `Function "${fn}" of ${name} is not known. Use ${orList(QUERY_FUNCTIONS)}.`);
+    }
+    if (seen.has(name)) return issue2(ctx, `Field "${name}" is sent twice.`);
+    seen.add(name);
+  }
+}).optional().describe(
+  [
+    `The fields to aggregate, in the order they come back. Each entry is a field name (its SUM) or an object with exactly one field and its function, e.g. { "creditsUsed": "AVG" }.`,
+    `Fields: ${QUERY_FIELDS.join(", ")}. Functions: ${QUERY_FUNCTIONS.join(", ")} (upper case). Each field at most once.`,
+    "Left out: every field with SUM."
+  ].join(" ")
+);
+var day = (which) => external_exports.string().regex(DAY_PATTERN, `\`${which}\` must be a date in the form YYYY-MM-DD.`).optional();
+var queryFilters = external_exports.object({
+  customerId: external_exports.string().optional().describe("Only this customer's signals (Clocknext customer id)."),
+  externalId: external_exports.string().optional().describe("Only this customer's signals, by your own external id. Ignored when customerId is sent. One no customer holds gives no groups."),
+  type: external_exports.preprocess((value) => typeof value === "string" ? value.toUpperCase() : value, external_exports.enum(SIGNAL_TYPES)).optional().describe("Only signals of this meter, any case: WALLET, CREDIT, UNIT, OUTCOME, COMPOSITE. OUTCOME is an outcome's steps and their completions."),
+  from: day("from").describe("First UTC day, YYYY-MM-DD. Default: 30 days ago."),
+  to: day("to").describe("Last UTC day, YYYY-MM-DD, included.")
+}).catchall(external_exports.unknown()).superRefine((filters, ctx) => {
+  for (const [name, value] of Object.entries(filters)) {
+    if (QUERY_FILTER_KEYS.includes(name)) continue;
+    if (!name.startsWith(CUSTOM_PREFIX)) return issue2(ctx, `Unknown filter \`${name}\`.`);
+    const key = name.slice(CUSTOM_PREFIX.length);
+    if (!CUSTOM_KEY_PATTERN.test(key)) return issue2(ctx, keyRule(key));
+    if (value !== void 0 && value !== null && typeof value !== "string") {
+      return issue2(ctx, `Filter \`${name}\` must be a text.`);
+    }
+  }
+}).transform(
+  (filters) => Object.fromEntries(
+    Object.entries(filters).filter(([name, value]) => !(name.startsWith(CUSTOM_PREFIX) && (value === "" || value === null || value === void 0)))
+  )
+).optional().describe(
+  [
+    'Applied before grouping. Besides the keys below, any number of "custom.<key>": "<value>" entries, e.g. { "custom.region": "eu" }:',
+    'exact and case-sensitive, not trimmed, all must match; the value is a text (a number or true/false as text: "5", "true"); an empty value counts as not sent.',
+    "A signal that did not send the key never matches. No status filter: Success signals only."
+  ].join(" ")
+);
+var customFilters = external_exports.record(external_exports.string(), external_exports.string()).superRefine((filters, ctx) => {
+  for (const key of Object.keys(filters)) {
+    if (!CUSTOM_KEY_PATTERN.test(key)) {
+      ctx.addIssue({ code: external_exports.ZodIssueCode.custom, message: keyRule(key) });
+      return;
+    }
+  }
+}).optional().describe(
+  [
+    'Custom field key (without "custom.") \u2192 the value it must equal, e.g. { "region": "eu", "workforce": "support" }.',
+    "Sent as custom.<key>=<value>. Exact and case-sensitive, not trimmed; all must match.",
+    'A number or true/false is matched as text ("5", "true"). An empty value counts as not sent.',
+    "Only Success signals ever match; a signal that did not send the key never matches."
+  ].join(" ")
+);
+function registerSignalTools(server, cnk) {
+  server.registerTool(
+    "clocknext_list_signals",
+    {
+      title: "Clocknext: list signals",
+      description: [
+        "Read the Signal Log (GET /api/v1/signal/list): the signals the product sent, newest first, 50 per page.",
+        "It never sends a signal and never changes a balance. It does not group: for totals per customer, model, custom field, \u2026 use clocknext_query_signals.",
+        "",
+        "Answer: `{ signals, nextCursor }`; each signal has id, createdAt, status (SUCCESS / PENDING / REJECTED), type, payload, and on PENDING / REJECTED rows `error` and `attempts`. Page on with `nextCursor`.",
+        "",
+        "Window: from / to are UTC days (YYYY-MM-DD, `to` included) on the time the signal was received; without them, the last 30 days."
+      ].join("\n"),
+      inputSchema: {
+        customFilters,
+        status: external_exports.enum(["SUCCESS", "PENDING", "REJECTED"]).optional().describe("Only signals with this status."),
+        type: external_exports.enum(SIGNAL_TYPES).optional().describe("Only signals of this meter. OUTCOME is an outcome's steps and their completions."),
+        customerId: external_exports.string().optional().describe("Only this customer's signals (Clocknext customer id)."),
+        externalId: external_exports.string().optional().describe("Only this customer's signals, by your own external id. Ignored when customerId is sent."),
+        from: day("from").describe("First UTC day, YYYY-MM-DD. Default: 30 days ago."),
+        to: day("to").describe("Last UTC day, YYYY-MM-DD, included. Default: no end."),
+        cursor: external_exports.string().optional().describe("`nextCursor` of the previous page.")
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true }
+    },
+    async (args) => {
+      try {
+        return jsonResult(await cnk.signals.list(args));
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+  server.registerTool(
+    "clocknext_query_signals",
+    {
+      title: "Clocknext: query signals",
+      description: [
+        "Group the Signal Log and aggregate it (POST /api/v1/signal/query): totals per customer, model, custom field, \u2026 of the signals the product sent.",
+        "It never sends a signal and never changes a balance. Success signals only (no status filter).",
+        "",
+        "- groupBy: 0\u20133 terms (customer, member, model, provider, credit, outcome, unit, composite, custom.<key>). None: one entry with `group: {}` and the totals of every matching signal.",
+        '- fields: each a field name (its SUM) or one field with its function, e.g. { "creditsUsed": "AVG" }. Functions SUM, AVG, MIN, MAX. Left out: every field with SUM.',
+        "  signals = number of signals; providerCost = provider cost; customerCost = customer cost; creditsUsed; unitsUsed; outcomesUsed = outcome completions; compositesUsed = composite completions.",
+        "  AVG / MIN / MAX count only the signals of that kind: providerCost the wallet, credit, outcome-step and unit signals; creditsUsed the credit signals; unitsUsed the unit signals; outcomesUsed and compositesUsed the completions (each 1); signals and customerCost every signal. A group with no such signal gives 0.",
+        '- filters: customerId / externalId, type, from / to and "custom.<key>" equals filters, applied before grouping.',
+        "- Up to 50 groups a page, sorted by customerCost, highest first (as asked when customerCost is in fields, e.g. its MAX; else the total customer cost), then by the terms. A group with no value for a term (null) always comes last, term by term. Page on with `cursor` = `nextCursor`.",
+        "",
+        "Answer: `{ groups, nextCursor }`; each entry is `group`, then the asked fields in the asked order:",
+        '  { "group": { "customer": { "id": "cus_123", "name": "Grok" }, "custom.chat_mode": "ask" }, "signals": 41, "providerCost": 0.35, "creditsUsed": 8.49, "customerCost": 0.02 }',
+        "`group` has exactly the requested terms, keyed as sent. customer, model, provider, credit, outcome, unit, composite \u2192 { id, name } (name null when Clocknext no longer has it; the whole term null when the signal had none). member \u2192 the member's email or null. custom.<key> \u2192 the value as text, null when the signal did not send the key.",
+        "",
+        "Window: from / to are UTC days (YYYY-MM-DD, `to` included) on the time the signal was received; without them, the last 30 days.",
+        'Example \u2014 "which workforce cost the most last month": groupBy ["custom.workforce"], filters from / to = the first and last day of last month; the first entry is the answer.'
+      ].join("\n"),
+      inputSchema: {
+        groupBy,
+        fields,
+        filters: queryFilters,
+        cursor: external_exports.string().optional().describe("`nextCursor` of the previous page.")
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true }
+    },
+    async (args) => {
+      try {
+        return jsonResult(await cnk.signals.query(args));
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+}
+
 // src/tools/whoami.ts
 function registerWhoami(server, cnk) {
   server.registerTool(
@@ -22851,14 +23456,17 @@ function registerWriteEnv(server) {
 // src/index.ts
 async function main() {
   const cnk = makeClient();
-  const server = new McpServer({ name: "clocknext", version: "0.14.3" });
+  const server = new McpServer({ name: "clocknext", version: "0.15.0" });
   registerWhoami(server, cnk);
   registerListModels(server, cnk);
   registerSearchDocs(server);
   registerGetDoc(server);
   registerCatalogueTools(server, cnk);
   registerCompositeTools(server, cnk);
+  registerCreditRuleTools(server, cnk);
+  registerCustomerEntitlementTools(server, cnk);
   registerCustomerTools(server, cnk);
+  registerSignalTools(server, cnk);
   registerAddModel(server, cnk);
   registerWriteEnv(server);
   await server.connect(new StdioServerTransport());

@@ -248,11 +248,17 @@ No manual config, no env vars, nothing to build.
 | `clocknext_add_model` | Enable a catalog model (autopriced); warns if it has no catalog price. |
 | `clocknext_get_customer_balances` | A customer's current wallet / credit / outcome / unit balances. |
 | `clocknext_get_customer_plan` | A customer's current active plan (from their purchase). |
+| `clocknext_list_signals` | Read the Signal Log; filter by custom fields. Read only. |
+| `clocknext_query_signals` | Totals per group of Success signals (`groupBy` customer, model, `custom.<key>`, …) with `fields` as SUM / AVG / MIN / MAX; filter by custom fields. Read only. |
 
 Plus catalogue CRUD (`create_plan` / `create_credit` / `create_outcome` /
-`create_unit` …), customer tools (`create_customer`, `create_purchase`,
-`bulk_import_customers`), and the docs tools (`search_docs`, `get_doc`). Run
-`/mcp` to see the full list.
+`create_unit` …), credit rules (`list_credit_rules`, `get_credit_rule`,
+`create_credit_rule`, `update_credit_rule`), private entitlements for one
+customer (`create_credit` / `_outcome` / `_unit` / `_composite` with `private`
+and `customer`, `add_customer_to_credit` / `_outcome` / `_unit` / `_composite`,
+`remove_customer_from_credit` / `_outcome` / `_unit` / `_composite`), customer
+tools (`create_customer`, `create_purchase`, `bulk_import_customers`), and the
+docs tools (`search_docs`, `get_doc`). Run `/mcp` to see the full list.
 
 A typical agent flow: `whoami` → `list_models` → `get_customer_plan` (confirm
 the plan, and that every model and agent key the code will send resolves) → run

@@ -279,6 +279,13 @@ manual path, give the exact entries to make in the Clocknext product and wait fo
 verifying. Report the grounded price.
 S12 asks: another entitlement, or move to the plan? Loop to S8 until they're done.
 
+> **Private entitlements** — one customer's own deal, outside every plan: an entitlement made
+> with `private: true` and given to that one customer's running subscription (Advance or
+> Metered). Only bring it up when the user describes a one-customer deal; plans are still the
+> default. Giving it (Advance raises a real invoice at once) and removing it are each a ⛔
+> question asked ALONE, like the purchase gate. Deep: `references/entitlements.md`
+> ("Private entitlements").
+
 > **Wallet** isn't one of the four — it's a plan component, not a catalogue entitlement:
 > prepaid USD. Two debit rules,
 > say them plainly: **plain wallet signals debit at raw model cost (no margin — no profit
@@ -341,7 +348,8 @@ report it, and ask the same single phase-transition question. This is a sequenci
 not a second money gate or a new financial scope. Do not purchase in S18.
 S19 executes the approved subscription phase only after that transition answer: announce
 that this is the invoice-raising phase already covered by Gate 1, call
-`clocknext_create_purchase` — leave `autoPayment` unset/false for a test. An unpaid invoice
+`clocknext_create_purchase` — leave `autoPayment` unset/false for a test (`true` pays the first
+invoice at once from the customer's invoice balance and saved card). An unpaid invoice
 is never voided by its age, so say that the test invoice stays open until it is paid, or
 until the user voids it manually in the Clocknext. Report the invoice id and amount,
 ask one next-state question, and STOP. The transition question is not a new money gate.
@@ -370,7 +378,10 @@ REST API**), ground the exact call shapes in the docs (`clocknext_search_docs` �
 (`references/code-metering.md`): one singleton client in async mode + `onError`, thin
 per-meter helpers, one line for the current call site, shutdown flush. Do NOT hand-roll a
 sync + try/catch wrapper. Pass a stable application-level idempotency key for retryable
-logical events. Explain the choice so the user trusts the code. Implement and verify one
+logical events. If the call site sends `custom` fields (e.g. `{ workforce: "support" }`), each
+value must be a text, a number or true/false — objects, arrays and null are refused with 400
+(see "Custom fields" in `references/code-metering.md`); `clocknext_list_signals` can later filter
+on them and `clocknext_query_signals` group the cost by any of them. Explain the choice so the user trusts the code. Implement and verify one
 call site per S23 turn, then return to S22 until all mapped sites are complete. Ask whether
 the user authorizes preparation of the environment files as the next separate state.
 

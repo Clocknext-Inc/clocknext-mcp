@@ -31,6 +31,15 @@ a price. The money draw-down is cost-based (below).
 **Update is partial** (`clocknext_update_credit`): pass the id plus only the fields to change.
 Send `models` to re-price; leave it out to keep the current base price.
 
+**Bundle tools.** A mixer line may add `tools`: the provider tools one LLM call uses on that model,
+on average (tool key → average quantity per response, 0 to 1,000,000,000, decimals allowed; e.g.
+`{ web_search: 2 }`). The base price then includes Σ average × the model's tool price: `gpt-5.4`
+with 1M input tokens at $2.50/M and `web_search: 2` at $0.01 → `basePrice` 2.52. A key the model
+has no price for (a typo such as `websearch`, or another provider's key) is a 400
+(`The model "GPT-5.4" has no price for the tool "websearch". Remove the tool from the pricing.`)
+and nothing is saved. `models` sent is the complete new mixer, so re-pricing with lines that have
+no `tools` removes them; `clocknext_get_credit` shows a line's `tools` only when it has tools.
+
 ## Pricing mechanics (verified against the billing engine)
 
 **Base price** = the whole mixer's real provider cost, in USD (no margin):
@@ -38,14 +47,15 @@ Send `models` to re-price; leave it out to keep the current base price.
     basePrice = Σ  (avgTokens·inputPct%·inputPrice + avgTokens·outputPct%·outputPrice
                   + avgTokens·cachePct%·cachePrice + avgTokens·cacheWritePct%·cacheWritePrice) / 1e6
 
-(prices are USD per 1,000,000 tokens). Then:
+(prices are USD per 1,000,000 tokens), plus Σ tools average × tool price for a line with `tools`.
+Then:
 
     pricePerCredit = basePrice × (1 + marginPercent/100)
 
 **Draw-down per call** — margin cancels cleanly, so a call always costs the same money whether
 you think in credits or dollars:
 
-    providedCost = (inputTokens·inputPrice + outputTokens·outputPrice + cacheTokens·cachePrice) / 1e6   // real cost
+    providedCost = (inputTokens·inputPrice + outputTokens·outputPrice + cacheTokens·cachePrice) / 1e6 + toolCost   // real cost; toolCost = Σ tools quantity × tool price
     creditsUsed  = providedCost / basePrice
     customerCost = creditsUsed × pricePerCredit  =  providedCost × (1 + marginPercent/100)
 
@@ -66,9 +76,31 @@ So the call draws ≈ **0.025 credits** (≈ **$0.021** to the customer, ≈ $0.
 
 ## How it's metered at runtime (in the customer's product, not the MCP)
 ```ts
-signals.credit({ customerId, model, agentKey, tokens: { input, output, cache } })  // SDK
-// or POST /api/v1/signal/credit  { customerId, agentKey, usage: { model, inputTokens, outputTokens, cacheTokens } }  (REST)
+signals.credit({ customerId, model, agentKey, tokens: { input, output, cache }, tools })  // SDK; tools optional
+// or POST /api/v1/signal/credit  { customerId, agentKey, usage: { model, inputTokens, outputTokens, cacheTokens, tools } }  (REST)
 ```
+
+**Provider tools (`usage.tools`).** When the call used provider tools (OpenAI web search, file
+search, containers…; Claude web search, code execution…), send them as
+`tools: { "<key>": quantity }` (SDK) / `usage.tools` (REST). Each key costs quantity × the
+model's tool price (USD per 1 unit), added to `providedCost`, so it draws credits and a credit
+rule on `providedCost` sees it. OpenAI and Claude models have tool prices today, with an Automatic or a Manual price. A key the model has no price for (an unknown
+key too: a typo such as `websearch`, or another provider's key)
+holds the **whole signal** `PENDING` with `error.type: "user_error"`, tokens included, and nothing is
+charged until it is retried. Its `error.message` names the model and the tool, and
+lists the model's tool keys: `Model "…" has no price for the tool "…". Its tools are: …`.
+A tool key has 1 to 64 characters, and only letters `A`–`Z` and `a`–`z`, digits, `_`, `-` and
+`.`. Any other key is a `400` (an emoji, a non-Latin letter or a space, for example), and the
+signal is not taken.
+Keys, units and prices: the help docs' quickstart, "Tools a call used". The Claude keys and the code execution rule:
+[`code-metering.md`](code-metering.md).
+
+A signal whose amount is more than a balance can hold (for example a large tool cost on a credit
+with a very low price) stays `PENDING` with `error.type: "user_error"`. Nothing is charged, and it
+is not retried by itself. Its `error.message` is
+`The signal's amount is more than a balance can hold. Nothing was charged.`
+Send a smaller amount, or check the price of the credit.
+
 Fire it **on the server, after the call succeeds**, at the billable boundary. See
 [`code-metering.md`](code-metering.md) for the integration recipe.
 
@@ -77,6 +109,30 @@ A plan grants a credit via a **CREDIT component** referencing the credit's id:
 - **ADVANCE** — grant a `quantity` of credits up-front (prepaid allowance, billed at purchase).
 - **ARREAR** — meter and bill actual consumption (optionally [wallet-funded](wallet.md)).
 See [`plans.md`](plans.md).
+
+## Credit rules — price some signals differently (optional)
+A credit can carry **rules** that change the price of the signals that match their conditions —
+e.g. a higher margin for `gpt-4o`, or a fixed 5 credits for prompts over 10,000 input tokens.
+Only set them up when the user asks for different prices by model, size, customer or a
+`custom` field; a credit works without any.
+
+Tools: `clocknext_list_credit_rules`, `clocknext_get_credit_rule`,
+`clocknext_create_credit_rule`, `clocknext_update_credit_rule` — all by the credit's **id**
+(not its `agentKey`). There is no delete: turn a rule off with `isActive: false`.
+
+- **Order.** Rules run by `priority`, **1 first**; the first active rule that matches sets the
+  price. A signal no rule matches is priced by the credit itself. Creating with a `priority`
+  inserts the rule there and moves the others down; leaving it out puts it last. The answer's
+  `moved` lists the other rules whose place changed.
+- **Mode.** `MARGIN` + `marginPercent` (-100 or more), or `CREDIT` + `creditsValue` (credits
+  per matching signal, 0 or more).
+- **Conditions.** `fieldPath` + `operator` + `value` (always a string) + `joiner` (AND/OR).
+  `modelName` takes an enabled model id from `clocknext_list_models`; `customerId` a customer id
+  of the workspace; `custom.<key>` needs `valueType`. The same conditions as another rule of the
+  credit are refused (409) — update that rule instead.
+- **Update is partial**, but `conditions` sent replaces the whole list.
+- It needs the Credit rules feature (a 403 naming `CREDIT_RULES` otherwise) and takes effect on
+  the next signal. Ask the user before creating one: it changes what their customers pay.
 
 ## Common mistakes
 - **Typing a price.** Never — always the model mixer.
