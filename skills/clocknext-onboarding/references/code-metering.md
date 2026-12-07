@@ -64,12 +64,14 @@ wallet signal. A key the model has no price for (a typo such as `websearch` too)
 signal `PENDING` with `error.type: "user_error"`, and its `error.message` names the model and the
 tool and lists the model's tool keys: see
 [`credit.md`](credit.md).
+The live tool keys and prices of each enabled model are in `clocknext_list_models` (`toolPrices`,
+USD per 1 unit, with its `unit`; `null` when the model has none). The tables below are a copy.
 A tool key has 1 to 64 characters, and only letters `A`–`Z` and `a`–`z`, digits, `_`, `-` and
 `.`. Any other key is a `400` (an emoji, a non-Latin letter or a space, for example), and the
 signal is not taken.
 
-**Claude (Anthropic) tool keys.** Every Claude model with an Automatic price (the Claude API;
-Bedrock and Vertex are other providers, with no tool prices) has 4 keys, USD per 1 unit:
+**Claude (Anthropic) tool keys.** Every Claude model, with an Automatic or a Manual price (the
+Claude API; Bedrock and Vertex are other providers, with no tool prices), has 4 keys, USD per 1 unit:
 
 | Key | 1 unit | USD | What to send |
 |---|---|---|---|
@@ -171,7 +173,8 @@ never ask the user to paste the key into the chat.
 Every credit/outcome signal carries an `agentKey` that must **exactly match** a created
 entitlement. The mapping is the user's decision, never yours:
 1. Pull the real keys: `clocknext_list_credits`, `clocknext_list_outcomes` (each **step** has
-   its own key), `clocknext_list_units`.
+   its own key), `clocknext_list_units`. Each returns one page, newest first: follow
+   `nextCursor` (pass it as `cursor`) until it is `null`, so no key is missed.
 2. For **every** call site you're about to meter, show the candidate entitlements **by name**
    and **ask, in plain words, which one this call should charge against** — **one
    call site per question, one turn each (cadence)**, never a batched mapping table. The
