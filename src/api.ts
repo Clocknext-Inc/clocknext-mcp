@@ -623,11 +623,6 @@ export class ClocknextApi {
       addCustomer: (id: string, input: Record<string, unknown>): Promise<unknown> => {
         return this.request({ method: "POST", path: `${idPath(basePath, id)}/customer`, body: input, timeoutMs });
       },
-
-      /** `POST <base>/:id/customer/remove` (no body) → `{ entitlement, subscription }`. */
-      removeCustomer: (id: string): Promise<unknown> => {
-        return this.request({ method: "POST", path: `${idPath(basePath, id)}/customer/remove`, timeoutMs });
-      },
     };
   }
 

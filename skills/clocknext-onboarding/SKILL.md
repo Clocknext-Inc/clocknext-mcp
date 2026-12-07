@@ -286,9 +286,10 @@ S12 asks: another entitlement, or move to the plan? Loop to S8 until they're don
 
 > **Private entitlements** — one customer's own deal, outside every plan: an entitlement made
 > with `private: true` and given to that one customer's running subscription (Advance or
-> Metered). Only bring it up when the user describes a one-customer deal; plans are still the
-> default. Giving it (Advance raises a real invoice at once) and removing it are each a ⛔
-> question asked ALONE, like the purchase gate. Deep: `references/entitlements.md`
+> Metered); `private: true` needs `customer`, and the customer keeps it (there is no remove).
+> Only bring it up when the user describes a one-customer deal; plans are still the default.
+> Giving it (Advance raises a real invoice at once) is a ⛔ question asked ALONE, like the
+> purchase gate. Deep: `references/entitlements.md`
 > ("Private entitlements").
 
 > **Wallet** isn't one of the four — it's a plan component, not a catalogue entitlement:

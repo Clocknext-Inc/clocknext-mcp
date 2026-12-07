@@ -255,8 +255,8 @@ Plus catalogue CRUD (`create_plan` / `create_credit` / `create_outcome` /
 `create_unit` …), credit rules (`list_credit_rules`, `get_credit_rule`,
 `create_credit_rule`, `update_credit_rule`), private entitlements for one
 customer (`create_credit` / `_outcome` / `_unit` / `_composite` with `private`
-and `customer`, `add_customer_to_credit` / `_outcome` / `_unit` / `_composite`,
-`remove_customer_from_credit` / `_outcome` / `_unit` / `_composite`), customer
+and `customer`, `add_customer_to_credit` / `_outcome` / `_unit` / `_composite`; the customer
+keeps it, there is no remove), customer
 tools (`create_customer`, `create_purchase`, `bulk_import_customers`), and the
 docs tools (`search_docs`, `get_doc`). Run `/mcp` to see the full list.
 

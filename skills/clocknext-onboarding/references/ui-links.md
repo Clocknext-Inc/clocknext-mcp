@@ -15,7 +15,6 @@ enter** — a bare link isn't guidance. Always render as a real markdown link, e
 | Create or update one named plan | `{base}/plans` | `clocknext_create_plan`/`update_plan` for one named plan |
 | Create one named test customer | `{base}/customers` | `clocknext_create_customer` for one named customer |
 | Make one named private entitlement (tick **Private** in the New form) | `{base}/credits`, `/outcomes`, `/units`, `/composites` | `clocknext_create_<type>` with `private: true` |
-| Remove a customer's private entitlement (on the customer's page) | `{base}/customers` | `clocknext_remove_customer_from_<type>` |
 
 For **credits and outcomes**, the Manually in the Clocknext path is the richer one and worth
 recommending: it shows a **live price preview** and **stores the full per-model pricing
