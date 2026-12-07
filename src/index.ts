@@ -5,10 +5,12 @@ import { registerAddModel } from "./tools/add-model";
 import { registerCatalogueTools } from "./tools/catalogue";
 import { registerCompositeTools } from "./tools/composites";
 import { registerCreditRuleTools } from "./tools/credit-rules";
+import { registerCustomerEntitlementTools } from "./tools/customer-entitlements";
 import { registerCustomerTools } from "./tools/customers";
 import { registerGetDoc } from "./tools/get-doc";
 import { registerListModels } from "./tools/list-models";
 import { registerSearchDocs } from "./tools/search-docs";
+import { registerSignalTools } from "./tools/signals";
 import { registerWhoami } from "./tools/whoami";
 import { registerWriteEnv } from "./tools/write-env";
 
@@ -23,7 +25,7 @@ import { registerWriteEnv } from "./tools/write-env";
 async function main(): Promise<void> {
   const cnk = makeClient(); // throws with a clear message if the key is missing
 
-  const server = new McpServer({ name: "clocknext", version: "0.14.3" });
+  const server = new McpServer({ name: "clocknext", version: "0.15.0" });
 
   registerWhoami(server, cnk);
   registerListModels(server, cnk);
@@ -32,7 +34,9 @@ async function main(): Promise<void> {
   registerCatalogueTools(server, cnk); // CRUD for plans/credits/outcomes/units
   registerCompositeTools(server, cnk); // list/get/create/update/archive composites (no delete on the public API)
   registerCreditRuleTools(server, cnk); // list/get/create/update a credit's rules (no delete on the public API)
+  registerCustomerEntitlementTools(server, cnk); // give a private credit/outcome/unit/composite to one customer, and remove it
   registerCustomerTools(server, cnk); // customers, purchases, bulk import
+  registerSignalTools(server, cnk); // list the Signal Log and query groups of it (SE-561); never sends a signal
   registerAddModel(server, cnk); // enable a model (autopriced); reads price back to warn on $0
   registerWriteEnv(server); // writes the cnk_ key into a project .env server-side — key never enters context
 

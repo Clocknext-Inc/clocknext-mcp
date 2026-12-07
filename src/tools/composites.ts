@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ClocknextApi } from "../api";
 import { errMsg, errorResult, jsonResult } from "./util";
+import { PRIVATE_CREATE_RULES, privateCreateFields, privateCreateShape } from "./customer-entitlements";
 
 /**
  * Composite catalogue tools — list, get, create, update and archive / unarchive
@@ -74,6 +75,9 @@ export function registerCompositeTools(server: McpServer, cnk: ClocknextApi): vo
         "- To actually bill it, add it to a plan with clocknext_create_plan / clocknext_update_plan as a line of type COMPOSITE, passing the id this tool returns as `compositeId`, plus a billingMode and, for ADVANCE, a quantity — that quantity is a prepaid pool of slots shared across the wrapped items. Tell the user this second step is required, or they will wonder why a composite they created bills nothing.",
         "- It can be changed later with clocknext_update_composite — but renaming `refId` cuts live traffic over at once (signals still sending the old tag go untagged, silently), so get refId right first time.",
         "- A name or refId already in use is refused (409).",
+        ...PRIVATE_CREATE_RULES.map((rule) =>
+          rule.replace("it never goes on a plan", "it never goes on a plan, so it bills only through the customer it is given to"),
+        ),
       ].join("\n"),
       inputSchema: {
         name: z
@@ -111,6 +115,7 @@ export function registerCompositeTools(server: McpServer, cnk: ClocknextApi): vo
           .array(z.string())
           .optional()
           .describe("Unit ids to restrict this composite to (from clocknext_list_units)."),
+        ...privateCreateShape,
       },
       annotations: {
         readOnlyHint: false,
@@ -119,7 +124,10 @@ export function registerCompositeTools(server: McpServer, cnk: ClocknextApi): vo
         openWorldHint: true,
       },
     },
-    async ({ name, refId, price, description, creditIds, outcomeIds, unitIds }) => {
+    async (args) => {
+      const { name, refId, price, description, creditIds, outcomeIds, unitIds } = args;
+      const extra = privateCreateFields(args);
+      if ("error" in extra) return errorResult(extra.error);
       // Checked here rather than left to the server so the agent gets the
       // actionable message ("go list the catalogue") instead of a 400 whose
       // wording is aimed at the Clocknext product's picker.
@@ -131,19 +139,21 @@ export function registerCompositeTools(server: McpServer, cnk: ClocknextApi): vo
         );
       }
       try {
-        return jsonResult(
-          await cnk.composites.create({
-            name,
-            refId,
-            price,
-            ...(description ? { description } : {}),
-            entitlements: {
-              ...(creditIds?.length ? { creditIds } : {}),
-              ...(outcomeIds?.length ? { outcomeIds } : {}),
-              ...(unitIds?.length ? { unitIds } : {}),
-            },
-          }),
-        );
+        const body = {
+          name,
+          refId,
+          price,
+          ...(description ? { description } : {}),
+          entitlements: {
+            ...(creditIds?.length ? { creditIds } : {}),
+            ...(outcomeIds?.length ? { outcomeIds } : {}),
+            ...(unitIds?.length ? { unitIds } : {}),
+          },
+          ...extra.fields,
+        };
+        // With `customer` the answer also carries `purchase` and `invoice`.
+        if (extra.fields.customer !== undefined) return jsonResult(await cnk.composites.createWithCustomer(body));
+        return jsonResult(await cnk.composites.create(body));
       } catch (err) {
         return errorResult(errMsg(err));
       }
@@ -155,7 +165,7 @@ export function registerCompositeTools(server: McpServer, cnk: ClocknextApi): vo
     {
       title: "Clocknext: get composite",
       description:
-        "Get one composite in full by id — name, refId, price, description, active state, and the credits / outcomes / units it wraps (with their agentKeys).",
+        "Get one composite in full by id — name, refId, price, description, active state, the credits / outcomes / units it wraps (with their agentKeys), and `private` with `customer` (who holds a private one, or null).",
       inputSchema: { id: z.string().describe("The composite id (from clocknext_list_composites).") },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },

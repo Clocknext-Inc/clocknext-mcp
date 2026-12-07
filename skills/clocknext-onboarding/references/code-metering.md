@@ -128,6 +128,32 @@ closes its run and the occurrence together. Details: `references/composite.md`.
   cannot create a second charge; do not rely only on a newly generated SDK key when the
   application can replay the same logical event.
 
+### 2c. Custom fields — flat values only
+A signal may carry a `custom` block: your own keys and values to filter and group by later
+(team, workforce, region, feature, …). It is the same on every signal route (`credit`,
+`outcome`, `outcome/complete`, `wallet`, `unit`, `composite/complete`):
+
+```ts
+await clocknext()?.signals.credit({ customerId, model, agentKey, tokens: t, custom: { workforce: "support", region: "eu", seats: 5, trial: false } });
+```
+
+- Each value must be a **text, a number or true/false**. An object, an array or null is
+  refused with 400: `custom.<key>: must be a text, number or true/false value. Objects, arrays and null are not accepted.`
+  Flatten nested data into its own keys (`{ "team.name": "core" }`, not `{ team: { name: "core" } }`).
+- Each key is 1–64 letters, digits, `_` `.` or `-`, else 400:
+  `custom: key "<key>" must be 1–64 letters, digits, _ . or -.`
+- An empty text `""` is allowed. The whole block stays capped at 16 KB.
+
+To read them back (both tools are read only):
+- `clocknext_list_signals` lists the signals, filtered on custom fields
+  (`customFilters: { "region": "eu" }`). It does not group.
+- `clocknext_query_signals` groups them and adds up their cost
+  (`groupBy: ["custom.workforce"]`, `filters: { "custom.region": "eu" }`, and optional
+  `fields` such as `["signals", { "customerCost": "MAX" }]`): up to 50 groups a page,
+  highest `customerCost` first (a group with no value for a term last), Success signals only.
+
+That answers questions like "which workforce cost the most last month" without touching any code.
+
 ## Getting the key into `.env` (the key never enters your context)
 The recipe above reads `process.env.CLOCKNEXT_API_KEY` at runtime — you never need the
 literal key to write the code. To get it into the project, offer the usual choice:

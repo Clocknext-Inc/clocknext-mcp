@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ClocknextApi } from "../api";
 import { errMsg, errorResult, jsonResult } from "./util";
+import { PRIVATE_CREATE_RULES, privateCreateFields, privateCreateShape } from "./customer-entitlements";
 
 /**
  * Operate-mode catalogue tools — CRUD (create / read / update / archive) over the
@@ -418,6 +419,9 @@ interface Api {
   create: (input: unknown) => Promise<unknown>;
   update: (id: string, input: unknown) => Promise<unknown>;
   setActive: (id: string, active: boolean) => Promise<unknown>;
+  /** A create with `customer` (SE-622): answers the whole result, so the
+   *  `purchase` and `invoice` reach the agent next to the item. */
+  createWithCustomer?: (input: unknown) => Promise<Record<string, unknown>>;
 }
 
 /** Transforms tool args into the API create / update payload — used by credit /
@@ -459,9 +463,12 @@ function registerCrud(
     priceCreate?: PriceInput;
     /** Builds the (partial) update body from the tool args. */
     priceUpdate?: PriceInput;
+    /** Takes `private` and `customer` on create (SE-622) — credit, outcome,
+     *  unit. Never on update: `private` can't change after the create. */
+    privateOnCreate?: boolean;
   },
 ): void {
-  const { resource, plural, api, input, desc, priceCreate, priceUpdate } = opts;
+  const { resource, plural, api, input, desc, priceCreate, priceUpdate, privateOnCreate } = opts;
 
   server.registerTool(
     `clocknext_list_${plural}`,
@@ -520,16 +527,28 @@ function registerCrud(
     {
       title: `Clocknext: create ${resource}`,
       description: desc.create,
-      inputSchema: input,
+      inputSchema: privateOnCreate ? { ...input, ...privateCreateShape } : input,
       annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: true },
     },
     async (args) => {
       try {
-        let payload: Record<string, unknown> = definedOnly(args);
+        // Checked before pricing, so a bad `private` / `customer` sends nothing.
+        let extra: Record<string, unknown> = {};
+        if (privateOnCreate) {
+          const fields = privateCreateFields(args);
+          if ("error" in fields) return errorResult(fields.error);
+          extra = fields.fields;
+        }
+        const { private: _private, customer: _customer, ...rest } = args as Record<string, unknown>;
+        let payload: Record<string, unknown> = definedOnly(rest);
         if (priceCreate) {
-          const priced = await priceCreate(args);
+          const priced = await priceCreate(rest);
           if ("error" in priced) return errorResult(priced.error as string);
           payload = priced;
+        }
+        payload = { ...payload, ...extra };
+        if (payload.customer !== undefined && api.createWithCustomer) {
+          return jsonResult(await api.createWithCustomer(payload));
         }
         const res = await api.create(payload);
         return jsonResult(res ?? { ok: true });
@@ -771,13 +790,15 @@ export function registerCatalogueTools(server: McpServer, cnk: ClocknextApi): vo
       create: (i) => cnk.credits.create(i as never),
       update: (id, i) => cnk.credits.update(id, i as never),
       setActive: (id, a) => cnk.credits.setActive(id, a),
+      createWithCustomer: (i) => cnk.credits.createWithCustomer(i),
     },
+    privateOnCreate: true,
     input: creditInput,
     priceCreate: (args) => creditBody(cnk, args, true),
     priceUpdate: (args) => creditBody(cnk, args, false),
     desc: {
       list: "List the organisation's credit types (id, name, agentKey, price, model bundle, active). Find a credit id to reference from a plan's CREDIT component.",
-      get: "Get one credit type's configuration by id — name, agentKey, description, pricing (base price, margin, price per credit, model bundle) and active state. Usage figures aren't returned.",
+      get: "Get one credit type's configuration by id — name, agentKey, description, pricing (base price, margin, price per credit, model bundle), active state, and `private` with `customer` (who holds a private one, or null). Usage figures aren't returned.",
       create: [
         "Create a credit — a token-metered entitlement your product draws down against its `agentKey`.",
         "",
@@ -788,6 +809,7 @@ export function registerCatalogueTools(server: McpServer, cnk: ClocknextApi): vo
         "- Enable the models you price against first (clocknext_add_model / _list_models).",
         "- Prefer the credits builder in the Clocknext product (https://billing.clocknext.com/credits) — its live preview shows the price as you build it. This tool saves the same per-model mix, so the credit opens with its calculator filled in.",
         "- A plan grants the credit via a CREDIT component referencing its id. A name or agentKey already in use is refused (409).",
+        ...PRIVATE_CREATE_RULES,
       ].join("\n"),
       update: [
         "Update a credit by id.",
@@ -818,13 +840,15 @@ export function registerCatalogueTools(server: McpServer, cnk: ClocknextApi): vo
       create: (i) => cnk.outcomes.create(i as never),
       update: (id, i) => cnk.outcomes.update(id, i as never),
       setActive: (id, a) => cnk.outcomes.setActive(id, a),
+      createWithCustomer: (i) => cnk.outcomes.createWithCustomer(i),
     },
+    privateOnCreate: true,
     input: outcomeInput,
     priceCreate: (args) => outcomeBody(cnk, args, true),
     priceUpdate: (args) => outcomeBody(cnk, args, false),
     desc: {
       list: "List the organisation's outcome types (id, name, base price, price, active). Find an outcome id to reference from a plan's OUTCOME component.",
-      get: "Get one outcome type's configuration by id — name, agentKey, pricing, active state and every step (id, name, agentKey, order, base price, model bundle). Usage figures aren't returned.",
+      get: "Get one outcome type's configuration by id — name, agentKey, pricing, active state, every step (id, name, agentKey, order, base price, model bundle), and `private` with `customer` (who holds a private one, or null). Usage figures aren't returned.",
       create: [
         "Create an outcome — a multi-step LLM deliverable billed per COMPLETED outcome. Each of the 1–50 `steps` has its own `agentKey` and model mixer.",
         "",
@@ -835,6 +859,7 @@ export function registerCatalogueTools(server: McpServer, cnk: ClocknextApi): vo
         "- Every step is an LLM step. A fixed-cost / non-LLM event (an upload, an export) is a UNIT, not an outcome step.",
         "- Prefer the outcomes builder in the Clocknext product (https://billing.clocknext.com/outcomes); this is the fallback.",
         "- A plan grants it via an OUTCOME component referencing its id.",
+        ...PRIVATE_CREATE_RULES,
       ].join("\n"),
       update: [
         "Update an outcome by id.",
@@ -864,11 +889,13 @@ export function registerCatalogueTools(server: McpServer, cnk: ClocknextApi): vo
       create: (i) => cnk.units.create(i as never),
       update: (id, i) => cnk.units.update(id, i as never),
       setActive: (id, a) => cnk.units.setActive(id, a),
+      createWithCustomer: (i) => cnk.units.createWithCustomer(i),
     },
+    privateOnCreate: true,
     input: unitInput,
     desc: {
       list: "List the organisation's unit types (id, name, pricing type, active). Find a unit id to reference from a plan's UNIT component.",
-      get: "Get one unit type's configuration by id — name, agentKey, pricing type, flat price or tiers, and active state. Usage figures aren't returned.",
+      get: "Get one unit type's configuration by id — name, agentKey, pricing type, flat price or tiers, active state, and `private` with `customer` (who holds a private one, or null). Usage figures aren't returned.",
       create: [
         "Create a unit — a metered usage unit for FIXED-COST / non-LLM events (an upload, an export, a seat): one event = one unit, no tokens.",
         "",
@@ -878,6 +905,7 @@ export function registerCatalogueTools(server: McpServer, cnk: ClocknextApi): vo
         "- Reported against a stable `agentKey`, matched exactly (case included) — its durable identity, unique org-wide (409 if taken).",
         "- Prefer the units builder in the Clocknext product (https://billing.clocknext.com/units); this is the fallback.",
         "- A plan meters it via a UNIT component referencing its id.",
+        ...PRIVATE_CREATE_RULES,
       ].join("\n"),
       update: [
         "Update a unit by id.",

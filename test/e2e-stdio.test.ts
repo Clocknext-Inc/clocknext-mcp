@@ -21,6 +21,9 @@
  *       the feature, WORKSPACE_LOCKED → WorkspaceLockedError. Needs
  *       CN_TEST_DB_URL — the test sets and clears the lock in that database
  *       with psql, so point it at a THROWAWAY copy only.
+ *   E9  Signals (SE-561): list_signals and query_signals answer (the edge
+ *       serves both routes): set CN_TEST_EDGE=1 for it; without it the two
+ *       tools are listed but not called.
  *
  * Creates rows prefixed `mcp-e2e-<run>` and raises a real invoice (the
  * purchase): run it against a throwaway workspace on a local server only.
@@ -70,7 +73,12 @@ const EXPECTED_TOOLS = [
   "clocknext_get_customer_plan",
   "clocknext_create_purchase",
   "clocknext_bulk_import_customers",
+  "clocknext_list_signals",
+  "clocknext_query_signals",
 ].sort();
+
+/** Tools served by the edge: called only with CN_TEST_EDGE=1. */
+const EDGE_ONLY_TOOLS = ["clocknext_list_signals", "clocknext_query_signals"];
 
 // ---------- harness ----------
 
@@ -345,6 +353,18 @@ async function main(): Promise<void> {
   });
   check("bulk_import_customers → a result per row", r.ok && JSON.stringify(r.data).includes(`${run}-b2@e2e.example.com`), r.text);
 
+  console.log("=== E9 · signals ===");
+  if (process.env.CN_TEST_EDGE === "1") {
+    let s = await call(client, "clocknext_list_signals", {});
+    check("list_signals → { signals, nextCursor }", s.ok && Array.isArray(s.data.signals), s.text);
+    s = await call(client, "clocknext_query_signals", { groupBy: ["customer"], fields: ["signals", { customerCost: "MAX" }] });
+    check("query_signals → { groups, nextCursor }", s.ok && Array.isArray(s.data.groups), s.text);
+    s = await call(client, "clocknext_query_signals", { groupBy: ["foo"] });
+    check("query_signals with an unknown term → refused", !s.ok, s.text);
+  } else {
+    console.log("  [SKIP] signals: set CN_TEST_EDGE=1 when the server has an edge");
+  }
+
   console.log("=== E7 · errors ===");
   r = await call(client, "clocknext_get_credit", { id: "no-such-credit" });
   check("get_credit with a wrong id → NotFoundError (404)", !r.ok && /NotFoundError \(404\)/.test(r.text), r.text);
@@ -381,7 +401,9 @@ async function main(): Promise<void> {
     await locked.close();
   }
 
-  const notCalled = EXPECTED_TOOLS.filter((t) => !called.has(t));
+  const notCalled = EXPECTED_TOOLS.filter(
+    (t) => !called.has(t) && !(process.env.CN_TEST_EDGE !== "1" && EDGE_ONLY_TOOLS.includes(t)),
+  );
   check("every tool was called", notCalled.length === 0, notCalled.join(", "));
 
   console.log(`\nCreated with prefix ${P} (nothing deleted).`);
