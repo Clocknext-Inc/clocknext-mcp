@@ -62,34 +62,39 @@ it can't be made public later.
 
 Giving it to the customer adds **one more line** to that customer's **running subscription**
 (not a free plan, not on hold, not ending):
-- **Advance** — the customer pays quantity × its price at the start of each cycle. The first
-  invoice is raised **at once**; the line starts when it is paid.
+- **Advance** — the customer pays quantity × its price at the start of each cycle. The line
+  is active **at once** with 0 (the customer can use it, going below 0), the first invoice is
+  raised **at once**, and paying it adds the quantity.
 - **Metered** (arrear) — billed at the end of each cycle for what was used.
 
-Only one customer holds it at a time. A plan change carries it over to the new plan (a free
-plan can't take it — remove it first).
+One customer holds it, and **keeps** it: there is no remove. A plan change carries it over to
+the new plan. When the customer has **no plan** (cancelled, hold ran out, plan-change invoice
+voided or unpaid, or a free plan), the unused balance is written off and the customer keeps it
+(`customer.status: "NO_PLAN"`); their next plan that is not free takes it over and bills the
+Advance ones on its first invoice.
 
 **When to reach for it:** a negotiated, one-customer price or allowance, on top of the plan the
 customer already has. **When not to:** if two customers would get the same thing, it's a plan
 (or a plan line) — make it public and put it on a plan.
 
 How, step by step — each its own approved step, like everything else:
-1. Create it with `private: true` (`clocknext_create_credit` / `_outcome` / `_unit` /
-   `_composite`). Manually in the Clocknext, tick **Private** in the same New form.
-2. Give it to the customer — either in the same create (`customer`: the customer, `billingMode`,
-   and `quantity` for Advance) or later with `clocknext_add_customer_to_credit` (and
-   `_outcome` / `_unit` / `_composite`). ⛔ **An Advance add raises a real invoice at once**
+1. Create it with `private: true` **and** `customer` (the customer, `billingMode`, and
+   `quantity` for Advance) — `private: true` without `customer` is refused
+   (`clocknext_create_credit` / `_outcome` / `_unit` / `_composite`). Manually in the
+   Clocknext, tick **Private** in the same New form and pick the customer.
+2. A private entitlement nobody holds (for example a duplicate) is given later with
+   `clocknext_add_customer_to_credit` (and `_outcome` / `_unit` / `_composite`). ⛔ **An Advance add raises a real invoice at once**
    (paid from the customer's invoice balance, then their saved card when auto-payment is on).
    Ask for it **alone**, naming the customer, the quantity and the amount — the same rule as the
    purchase gate. A metered add bills at cycle end, but it is still real billing: ask too.
-3. To end it: `clocknext_remove_customer_from_credit` (and `_outcome` / `_unit` / `_composite`),
-   or Remove on the customer's page (`{base}/customers`). It ends **at once**: metered usage so
-   far is still billed; an Advance line's unused balance is **written off, no refund**; an
-   unpaid Advance invoice is voided. ⛔ Ask for it alone too — it changes what a real customer
-   is billed.
+3. There is no remove: the customer keeps it. Archiving it is the only way its line leaves the
+   customer's plan: on archive their line ends (Advance: what is left is written off and an
+   unpaid add invoice is voided; Metered: the use so far is billed at the cycle end), and the
+   customer stays its holder (`customer.status: "ARCHIVED"`). Unarchiving opens their line again
+   on their running plan (Advance: at 0 with its own invoice), or as `NO_PLAN` with no plan.
 
 `clocknext_get_credit` (and the other gets and lists) show `private` and `customer` (who holds
-it, how it's billed, and whether it is still waiting for its first payment).
+it, how it's billed, and `status`: `ACTIVE`, `NO_PLAN` while the customer has no plan, or `ARCHIVED` while it is archived).
 
 ## Pricing is always model-grounded
 Credit and outcome prices are **computed from a model mixer**, never hand-typed — see

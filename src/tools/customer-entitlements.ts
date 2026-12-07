@@ -96,20 +96,20 @@ export const privateCreateShape = {
     .boolean()
     .optional()
     .describe(
-      "true makes this a PRIVATE entitlement: for ONE customer only, never on a plan. Default false. Can't be changed after the create.",
+      "true makes this a PRIVATE entitlement: for ONE customer only, never on a plan. Default false. `private: true` needs `customer`. Can't be changed after the create.",
     ),
   customer: z
     .object(customerLineShape)
     .optional()
     .describe(
-      "Optional: give the new private entitlement to one customer at once. Needs `private: true` (else nothing is made). The customer must have a running subscription; if the customer can't be added, the whole create is refused and nothing is made. ADVANCE needs `quantity` and raises a real invoice at once (⛔ ask the user first, in a question of its own); ARREAR is metered. Leave it out to make the entitlement only, and give it later with clocknext_add_customer_to_<type>.",
+      "Required with `private: true`, and only with it: gives the new private entitlement to its one customer at once. The customer must have a running subscription; if the customer can't be added, the whole create is refused and nothing is made. ADVANCE needs `quantity` and raises a real invoice at once (⛔ ask the user first, in a question of its own); ARREAR is metered.",
     ),
 } satisfies z.ZodRawShape;
 
 /** The rule lines the create tools' descriptions add. */
 export const PRIVATE_CREATE_RULES = [
-  "- `private: true` makes it for ONE customer only — it never goes on a plan, and it can't be made public later. Use it for a deal one customer has that the plans don't.",
-  "- `customer` (needs `private: true`) gives it to that customer at once, as one more line on their running subscription: ADVANCE (needs `quantity`; raises a real invoice of quantity × price at once — ⛔ ask the user first, in a question of its own) or ARREAR (metered). If the customer can't be added (e.g. no running subscription), nothing is made. The answer then also has `purchase` and `invoice` (null when metered).",
+  "- `private: true` makes it for ONE customer only — it never goes on a plan, and it can't be made public later. Use it for a deal one customer has that the plans don't. `private: true` needs `customer`: the customer keeps it (there is no remove).",
+  "- `customer` (needs `private: true`) gives it to that customer at once, as one more line on their running subscription: ADVANCE (needs `quantity`; the line is ACTIVE at once with 0, and a real invoice of quantity × price is raised at once — paying it adds the quantity; ⛔ ask the user first, in a question of its own) or ARREAR (metered). If the customer can't be added (e.g. no running subscription), nothing is made. The answer then also has `purchase` and `invoice` (null when metered).",
 ];
 
 /**
@@ -123,6 +123,9 @@ export function privateCreateFields(
   const customer = args.customer as CustomerLine | undefined;
   const fields: Record<string, unknown> = {};
   if (isPrivate !== undefined) fields.private = isPrivate;
+  if (isPrivate === true && customer === undefined) {
+    return { error: "`private: true` needs `customer`. A private entitlement is made for one customer. Nothing was made." };
+  }
   if (customer !== undefined) {
     if (isPrivate !== true) {
       return { error: "`customer` needs `private: true`. Only a private entitlement is given to one customer. Nothing was made." };
@@ -134,11 +137,10 @@ export function privateCreateFields(
   return { fields };
 }
 
-// ---------- add / remove ----------
+// ---------- add ----------
 
 type PrivateApi = {
   addCustomer: (id: string, input: Record<string, unknown>) => Promise<unknown>;
-  removeCustomer: (id: string) => Promise<unknown>;
 };
 
 export function registerCustomerEntitlementTools(server: McpServer, cnk: ClocknextApi): void {
@@ -155,14 +157,13 @@ export function registerCustomerEntitlementTools(server: McpServer, cnk: Clockne
       {
         title: `Clocknext: give a private ${label} to a customer`,
         description: [
-          `Give a PRIVATE ${label} to ONE customer: it is added to that customer's running subscription as one more line. Returns \`entitlement\` (status PENDING until an advance invoice is paid, else ACTIVE), \`purchase\` (kind CUSTOMER_ENTITLEMENT) and \`invoice\` (null when metered).`,
+          `Give a PRIVATE ${label} to ONE customer: it is added to that customer's running subscription as one more line. Returns \`entitlement\` (status ACTIVE), \`purchase\` (kind CUSTOMER_ENTITLEMENT, status COMPLETED) and \`invoice\` (null when metered).`,
           "",
           "Rules:",
           "- ⛔ ADVANCE raises a REAL invoice of quantity × price at once (real money on a live org). It is paid from the customer's invoice balance first, then charged to their saved card when auto-payment is on. Only call this after the user approved this exact add (customer, billing mode, quantity, amount) in a question asked ALONE — never bundled, never inferred from an earlier yes.",
-          "- ADVANCE needs `quantity` (whole, above 0) and may set `rollover`; ARREAR (metered) takes neither and bills what was used at the end of each cycle.",
-          `- Only a private ${label} can be given (make one with clocknext_create_${kind} and \`private: true\`; ids from ${list}). It must not be archived, and only one customer at a time can hold it — remove the current holder first.`,
+          "- ADVANCE needs `quantity` (whole, above 0) and may set `rollover`. The line is ACTIVE at once with 0 (the customer can use it, going below 0); paying the invoice adds the quantity, and each renewal bills and grants it like a plan line. ARREAR (metered) takes neither and bills what was used at the end of each cycle.",
+          `- Only a private ${label} can be given (make one with clocknext_create_${kind} and \`private: true\`; ids from ${list}). It must not be archived, and only one customer can hold it — the customer keeps it (there is no remove; with no plan it waits for their next plan).`,
           "- The customer needs a running subscription (not on a free plan, not on hold, not ending).",
-          `- To end it, use clocknext_remove_customer_from_${kind}.`,
         ].join("\n"),
         inputSchema: {
           id: z.string().min(1).describe(`The private ${label}'s id (from ${list}).`),
@@ -175,32 +176,6 @@ export function registerCustomerEntitlementTools(server: McpServer, cnk: Clockne
         if (wrong) return errorResult(wrong);
         try {
           return jsonResult(await api.addCustomer(id as string, lineBody(line as CustomerLine)));
-        } catch (err) {
-          return errorResult(errMsg(err));
-        }
-      },
-    );
-
-    server.registerTool(
-      `clocknext_remove_customer_from_${kind}`,
-      {
-        title: `Clocknext: remove the customer from a private ${label}`,
-        description: [
-          `Remove the customer who holds a private ${label}. It ends at once and the customer stops being billed for it. Returns \`entitlement\` (status REMOVED) and the customer's \`subscription\` (may be null).`,
-          "",
-          "Rules:",
-          "- ⛔ Changes what a real customer is billed and can't be undone (giving it back is a new add, with a new invoice for ADVANCE). Only call this after the user approved removing this exact customer in a question asked ALONE.",
-          "- Metered (ARREAR): the usage up to now is still billed at the end of the cycle.",
-          "- ADVANCE: the unused balance is written off — no refund. If its invoice is still unpaid, that invoice is voided.",
-          "- Refused (409) when nobody holds it, or (ADVANCE) when a package adds to the same entitlement for this customer — remove the package first.",
-          `- The ${label} itself stays; give it to a customer again with clocknext_add_customer_to_${kind}.`,
-        ].join("\n"),
-        inputSchema: { id: z.string().min(1).describe(`The private ${label}'s id (from ${list}).`) },
-        annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
-      },
-      async ({ id }) => {
-        try {
-          return jsonResult(await api.removeCustomer(id as string));
         } catch (err) {
           return errorResult(errMsg(err));
         }

@@ -1,38 +1,36 @@
 /**
- * BEHAVIOUR SPEC — customer entitlements on the Public API v1 (SE-622, 2026-12-04).
+ * BEHAVIOUR SPEC — customer entitlements on the Public API v1 (SE-622, 2026-12-04; SE-625, 2026-12-07: no remove,
+ * ACTIVE at once, `private: true` needs `customer`).
  *
  * Written BEFORE the code. If a check fails, the code is wrong.
  *
  * A PRIVATE entitlement (credit, outcome, unit or composite) is made for one customer only and never goes on a plan.
  * Giving it to a customer adds one line to that customer's running subscription: ADVANCE (quantity × price at the start
- * of each cycle; the first invoice is raised at once) or ARREAR (metered, billed at cycle end). Removing it ends it at
- * once: metered usage so far is still billed, an advance line's unused balance is written off (no refund), and a
- * still-unpaid advance add has its invoice voided.
+ * of each cycle; the line runs at once with 0, the first invoice is raised at once, and paying it adds the quantity) or
+ * ARREAR (metered, billed at cycle end). The customer keeps it: there is no remove.
  *
  *   POST /api/v1/{credits|outcomes|units|composites}                 takes `private?` and `customer?`
  *        → 201 { created, <item>, purchase?, invoice? } (purchase / invoice only with `customer`)
  *   POST /api/v1/{kind}/:id/customer        { customerId | externalId, billingMode, quantity?, rollover? }
  *        → 201 { entitlement, purchase, invoice }   (invoice null when metered)
- *   POST /api/v1/{kind}/:id/customer/remove  (no body) → 200 { entitlement, subscription }
  *
  * Rules:
- *   C1 8 tools: clocknext_add_customer_to_{credit,outcome,unit,composite} and
- *      clocknext_remove_customer_from_{credit,outcome,unit,composite}.
+ *   C1 4 tools: clocknext_add_customer_to_{credit,outcome,unit,composite}. There is no
+ *      clocknext_remove_customer_from_* tool.
  *   C2 add POSTs to <base>/:id/customer; the id goes in the path, never in the body; the body is the fields sent.
  *      It returns entitlement, purchase and invoice.
  *   C3 The customer can be named by externalId alone.
  *   C4 Refused before any request: no customerId and no externalId; ADVANCE without quantity; ARREAR with quantity;
  *      ARREAR with rollover. The schema refuses quantity 0 or 1.5 and an unknown billingMode.
- *   C5 remove POSTs to <base>/:id/customer/remove with no body and returns entitlement and subscription. remove is
- *      marked destructive; add is not.
+ *   C5 add is not marked destructive.
  *   C6 A refusal (409) is an error result with the status and the API's message.
  *   C7 create_credit / _outcome / _unit / _composite take `private` and `customer` and send them in the POST body; a
- *      create with `customer` returns purchase and invoice next to the item; `customer` without `private: true` is an
- *      error result and nothing is sent. The update tools take neither (`private` can't change after the create).
- *   C8 The texts tell the agent: an ADVANCE add raises a real invoice and is asked alone (⛔); remove ends the line at
- *      once, writes off an advance line's unused balance with no refund; `customer` needs `private: true`; ADVANCE
- *      needs quantity.
- *   C9 The skill's entitlements.md explains private entitlements and names the add / remove tools.
+ *      create with `customer` returns purchase and invoice next to the item; `customer` without `private: true`, and
+ *      `private: true` without `customer`, are error results and nothing is sent. The update tools take neither (`private` can't change after the create).
+ *   C8 The texts tell the agent: an ADVANCE add raises a real invoice and is asked alone (⛔); the line is ACTIVE at once
+ *      and paying the invoice adds the quantity; `customer` needs `private: true` and `private: true` needs `customer`;
+ *      ADVANCE needs quantity.
+ *   C9 The skill's entitlements.md explains private entitlements, names the add tools, and names no remove tool.
  *
  * Needs no server: it registers the tools on a stand-in server, stubs `fetch`, and reads back the requests.
  *
@@ -116,13 +114,9 @@ const KINDS = [
 ] as const;
 
 const addAnswer = (type: string) => ({
-  entitlement: { entitlementId: "ent_1", type, customerId: "cus_1", billingMode: "ADVANCE", quantity: 500, rollover: true, status: "PENDING" },
-  purchase: { id: "pur_1", purchaseNumber: "PUR-0042", kind: "CUSTOMER_ENTITLEMENT", status: "PENDING" },
+  entitlement: { entitlementId: "ent_1", type, customerId: "cus_1", billingMode: "ADVANCE", quantity: 500, rollover: true, status: "ACTIVE" },
+  purchase: { id: "pur_1", purchaseNumber: "PUR-0042", kind: "CUSTOMER_ENTITLEMENT", status: "COMPLETED" },
   invoice: { id: "inv_1", invoiceNumber: "INV-0101", status: "OPEN", subtotal: 10, taxAmount: 0, amount: 10 },
-});
-const removeAnswer = (type: string) => ({
-  entitlement: { entitlementId: "ent_1", type, customerId: "cus_1", billingMode: "ARREAR", quantity: null, rollover: false, status: "REMOVED" },
-  subscription: { id: "sub_1", status: "ACTIVE", purchaseId: "pur_0" },
 });
 
 const mixer = [{ model: "gpt-5.4", avgTokens: 1000, inputPct: 80, outputPct: 20 }];
@@ -137,16 +131,15 @@ async function main(): Promise<void> {
   console.log("C1 tools");
   for (const { kind } of KINDS) {
     check(`clocknext_add_customer_to_${kind} is registered`, tools.has(`clocknext_add_customer_to_${kind}`));
-    check(`clocknext_remove_customer_from_${kind} is registered`, tools.has(`clocknext_remove_customer_from_${kind}`));
+    check(`clocknext_remove_customer_from_${kind} is not registered`, !tools.has(`clocknext_remove_customer_from_${kind}`));
   }
-  if (KINDS.some(({ kind }) => !tools.has(`clocknext_add_customer_to_${kind}`) || !tools.has(`clocknext_remove_customer_from_${kind}`))) {
+  if (KINDS.some(({ kind }) => !tools.has(`clocknext_add_customer_to_${kind}`))) {
     console.log(`\n${failures} FAILED (tools missing — later checks skipped)`);
     process.exit(1);
   }
 
   for (const { kind, plural, type } of KINDS) {
     const add = `clocknext_add_customer_to_${kind}`;
-    const remove = `clocknext_remove_customer_from_${kind}`;
 
     console.log(`C2 add (${kind})`);
     reply = envelope(201, addAnswer(type));
@@ -178,17 +171,11 @@ async function main(): Promise<void> {
     check(`${kind}: schema refuses quantity 1.5`, !parses(add, { id: "ent_1", customerId: "cus_1", billingMode: "ADVANCE", quantity: 1.5 }));
     check(`${kind}: schema refuses billingMode OTHER`, !parses(add, { id: "ent_1", customerId: "cus_1", billingMode: "OTHER" }));
 
-    console.log(`C5 remove (${kind})`);
-    reply = envelope(200, removeAnswer(type));
-    const removed = await call(remove, { id: "ent_1" });
-    check(`${kind}: remove sends POST /api/v1/${plural}/ent_1/customer/remove`, removed.request?.method === "POST" && removed.request.url === `${BASE}/api/v1/${plural}/ent_1/customer/remove`, JSON.stringify(removed.request));
-    check(`${kind}: remove sends no body`, removed.request?.body === undefined, JSON.stringify(removed.request?.body));
-    check(`${kind}: remove returns entitlement and subscription`, text(removed).includes("\"REMOVED\"") && text(removed).includes("\"subscription\""), text(removed));
-    check(`${kind}: remove is marked destructive`, tool(remove).config.annotations?.destructiveHint === true, JSON.stringify(tool(remove).config.annotations));
+    console.log(`C5 annotations (${kind})`);
     check(`${kind}: add is not marked destructive`, tool(add).config.annotations?.destructiveHint !== true, JSON.stringify(tool(add).config.annotations));
 
     console.log(`C6 refusal (${kind})`);
-    reply = envelope(409, {}, "Acme already holds \"Acme chat\". Remove Acme first.", false, "ENTITLEMENT_HAS_CUSTOMER");
+    reply = envelope(409, {}, "Acme already holds \"Acme chat\". A private entitlement has one customer.", false, "ENTITLEMENT_HAS_CUSTOMER");
     const refusedAdd = await call(add, { id: "ent_1", customerId: "cus_2", billingMode: "ARREAR" });
     check(`${kind}: a 409 is an error result with the status and message`, isError(refusedAdd) && /409/.test(text(refusedAdd)) && text(refusedAdd).includes("already holds"), text(refusedAdd));
 
@@ -196,7 +183,7 @@ async function main(): Promise<void> {
     const create = `clocknext_create_${kind}`;
     reply = envelope(201, {
       created: true,
-      [kind]: { id: "ent_9", private: true, customer: { customerId: "cus_1", billingMode: "ADVANCE", quantity: 10, rollover: false, status: "PENDING" } },
+      [kind]: { id: "ent_9", private: true, customer: { customerId: "cus_1", billingMode: "ADVANCE", quantity: 10, rollover: false, status: "ACTIVE" } },
       ...addAnswer(type),
     });
     const customer = { customerId: "cus_1", billingMode: "ADVANCE", quantity: 10 };
@@ -207,10 +194,8 @@ async function main(): Promise<void> {
     check(`${kind}: create body has the customer as sent`, JSON.stringify(body.customer) === JSON.stringify(customer), JSON.stringify(body));
     check(`${kind}: create with customer returns purchase and invoice next to the ${kind}`, ["\"ent_9\"", "\"PUR-0042\"", "\"INV-0101\""].every((s) => text(made).includes(s)), text(made));
 
-    reply = envelope(201, { created: true, [kind]: { id: "ent_8", private: true, customer: null } });
     const privOnly = await call(create, { ...CREATE_ARGS[kind], private: true });
-    const privBody = (privOnly.request?.body ?? {}) as Record<string, unknown>;
-    check(`${kind}: private alone is sent, no customer key`, privBody.private === true && !("customer" in privBody), JSON.stringify(privBody));
+    check(`${kind}: private: true without customer → error, nothing sent`, ("parseError" in privOnly || isError(privOnly)) && privOnly.writes.length === 0, JSON.stringify(privOnly));
 
     const noPriv = await call(create, { ...CREATE_ARGS[kind], customer });
     check(`${kind}: customer without private:true → error, nothing sent`, ("parseError" in noPriv || isError(noPriv)) && noPriv.writes.length === 0, JSON.stringify(noPriv));
@@ -225,18 +210,26 @@ async function main(): Promise<void> {
     check(`${kind}: add says ADVANCE raises a real invoice`, /real/i.test(addText) && /invoice/i.test(addText), addText);
     check(`${kind}: add says the question is asked alone (⛔)`, addText.includes("⛔") && /alone/i.test(addText), addText);
     check(`${kind}: add says ADVANCE needs quantity`, /ADVANCE[^\n]*quantity|quantity[^\n]*ADVANCE/.test(addText), addText);
-    const removeText = allText(remove);
-    check(`${kind}: remove says it ends at once`, /at once/i.test(removeText), removeText);
-    check(`${kind}: remove says unused advance balance is written off, no refund`, /written off/i.test(removeText) && /no refund/i.test(removeText), removeText);
+    check(`${kind}: add says the line is ACTIVE at once and paying adds the quantity`, /ACTIVE at once/.test(addText) && /paying[^\n]*adds/i.test(addText), addText);
+    check(`${kind}: add names no remove tool`, !/remove_customer/.test(addText), addText);
     const createText = allText(create);
     check(`${kind}: create says customer needs private: true`, /private: ?true/.test(createText) && /customer/.test(createText), createText);
+    check(`${kind}: create says private: true needs customer`, /`private: true` needs `customer`/.test(createText), createText);
     check(`${kind}: create says ADVANCE needs quantity`, /ADVANCE[^\n]*quantity|quantity[^\n]*ADVANCE/.test(createText), createText);
+    // The archive rule (2026-12-07): archiving a held private one ends the customer's line; they keep it.
+    const archiveText = allText(`clocknext_archive_${kind}`);
+    check(`${kind}: archive says a held private one's line ends and the customer keeps it`, /private/i.test(archiveText) && /line ends/i.test(archiveText) && /keeps it/i.test(archiveText) && /ARCHIVED/.test(archiveText), archiveText);
+    const unarchiveText = allText(`clocknext_unarchive_${kind}`);
+    check(`${kind}: unarchive says a private one's line opens again`, /private/i.test(unarchiveText) && /opens again/i.test(unarchiveText), unarchiveText);
   }
 
   console.log("C9 skill");
   const skill = readFileSync("skills/clocknext-onboarding/references/entitlements.md", "utf8");
   check("entitlements.md explains private entitlements", /private/i.test(skill) && /one customer/i.test(skill), "");
-  check("entitlements.md names the add and remove tools", /clocknext_add_customer_to_/.test(skill) && /clocknext_remove_customer_from_/.test(skill), "");
+  check("entitlements.md names the add tools", /clocknext_add_customer_to_/.test(skill), "");
+  check("entitlements.md names no remove tool", !/clocknext_remove_customer_from_/.test(skill), "");
+  check("entitlements.md says the customer keeps it with no plan", /no plan/i.test(skill) && /keeps/i.test(skill), "");
+  check("entitlements.md says archiving ends the line and the customer keeps it (ARCHIVED)", /archiv[^\n]*line ends/i.test(skill) && /ARCHIVED/.test(skill), "");
 
   console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILED`);
   process.exit(failures === 0 ? 0 : 1);
