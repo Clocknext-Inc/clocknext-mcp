@@ -67,7 +67,11 @@ nothing would absorb every signal in the organisation.
   read the definition back and get a yes before create: `refId` is the one field that is
   costly to change later.
 - **`clocknext_archive_composite`** / **`clocknext_unarchive_composite`** retire and restore
-  it. There is no delete. **Don't create a second composite as a workaround** — the old one
+  it. There is no delete. Archiving is refused with 409 `ENTITLEMENT_IN_USE` while an active
+  plan or package includes it, and archiving a credit, outcome or unit is refused while an
+  active composite includes it; `usedBy` lists them all. Restoring a composite that includes an
+  archived credit, outcome or unit is refused with 409 `INCLUDES_ARCHIVED_ENTITLEMENT`
+  (`archivedEntitlements`): unarchive those first. **Don't create a second composite as a workaround** — the old one
   keeps resolving at ingest, and you end up with two live bundles.
 
 ## The two billing modes

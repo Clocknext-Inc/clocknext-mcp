@@ -38,18 +38,33 @@ const MAX_DELAY_MS = 10_000;
 // Errors
 // ---------------------------------------------------------------------------
 
+/** An item named by an archive or unarchive refusal (SE-680). */
+export type BlockingItem = { type: string; id: string; name: string };
+
 /** Base class for every failure this client raises. `status` is the HTTP
  *  status when the server answered, and undefined when the request never
  *  completed (network error / timeout). */
 export class ClocknextError extends Error {
   readonly status?: number;
   readonly retryable: boolean;
+  /** `statusDetail.code`, when the API names the reason. */
+  readonly code?: string;
+  /** 409 `ENTITLEMENT_IN_USE`: every active plan, package and composite that includes the entitlement. */
+  readonly usedBy?: BlockingItem[];
+  /** 409 `INCLUDES_ARCHIVED_ENTITLEMENT`: every archived entitlement that the plan, package or composite includes. */
+  readonly archivedEntitlements?: BlockingItem[];
 
-  constructor(message: string, opts: { status?: number; retryable?: boolean } = {}) {
+  constructor(
+    message: string,
+    opts: { status?: number; retryable?: boolean; code?: string; usedBy?: BlockingItem[]; archivedEntitlements?: BlockingItem[] } = {},
+  ) {
     super(message);
     this.name = new.target.name;
     this.status = opts.status;
     this.retryable = opts.retryable ?? false;
+    this.code = opts.code;
+    this.usedBy = opts.usedBy;
+    this.archivedEntitlements = opts.archivedEntitlements;
     // Keep `instanceof` working after transpiling.
     Object.setPrototypeOf(this, new.target.prototype);
   }
@@ -100,12 +115,20 @@ export class NetworkError extends ClocknextError {
   }
 }
 
+/** The `{ type, id, name }` items of a refusal list; undefined when it is not a list. */
+function blockingItems(value: unknown): BlockingItem[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return value
+    .filter((v): v is Record<string, unknown> => typeof v === "object" && v !== null)
+    .map((v) => ({ type: String(v.type ?? ""), id: String(v.id ?? ""), name: String(v.name ?? "") }));
+}
+
 /** Pick the right error class for an HTTP status. */
 function errorFromResponse(
   status: number,
   message: string,
   retryAfterMs: number | undefined,
-  lock: { code?: string; feature?: string } = {},
+  lock: { code?: string; feature?: string; usedBy?: BlockingItem[]; archivedEntitlements?: BlockingItem[] } = {},
 ): ClocknextError {
   const text = message || `Request failed with status ${status}.`;
 
@@ -131,7 +154,13 @@ function errorFromResponse(
     return new ClocknextError(text, { status, retryable: true });
   }
   if (status === 409) {
-    return new ConflictError(text, { status, retryable: true });
+    return new ConflictError(text, {
+      status,
+      retryable: true,
+      code: lock.code,
+      usedBy: lock.usedBy,
+      archivedEntitlements: lock.archivedEntitlements,
+    });
   }
   if (status === 422) {
     if (/insufficient/i.test(text)) {
@@ -405,7 +434,7 @@ export class ClocknextApi {
       const message = detail?.message ?? `Request failed with status ${response.status}.`;
       // A locked feature names itself in `result.feature` and in the
       // X-Feature-Locked header (SE-61).
-      const result = body.result as { feature?: unknown } | undefined;
+      const result = body.result as { feature?: unknown; usedBy?: unknown; archivedEntitlements?: unknown } | undefined;
       const feature =
         typeof result?.feature === "string"
           ? result.feature
@@ -413,6 +442,8 @@ export class ClocknextApi {
       throw errorFromResponse(response.status, message, retryAfterMs, {
         code: detail?.code,
         feature,
+        usedBy: blockingItems(result?.usedBy),
+        archivedEntitlements: blockingItems(result?.archivedEntitlements),
       });
     }
 

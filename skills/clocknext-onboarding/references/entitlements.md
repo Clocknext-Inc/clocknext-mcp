@@ -52,6 +52,13 @@ A product can use several blocks, and more than one of each — e.g. a "chat" **
 **wallet**. Create each catalogue entitlement one at a time (confirm each), then assemble the
 plan. Loop until the user says the catalogue is complete.
 
+**Archive and restore follow what includes what.** A credit, outcome, unit or composite that an
+active plan, package or composite includes can't be archived: 409 `ENTITLEMENT_IN_USE`, and the
+error lists every one in the way (`usedBy`) — archive those, or drop the entitlement from them,
+first. A plan, package or composite that includes an archived entitlement can't be restored:
+409 `INCLUDES_ARCHIVED_ENTITLEMENT` (`archivedEntitlements`) — unarchive those first. A private
+entitlement is never refused this way (it is never on a plan).
+
 ## Private entitlements — for one customer only
 Everything above is built for **plans**: the same credit, outcome, unit or composite is sold to
 every customer on the plan. Sometimes one customer has a deal the plans don't — "Acme gets
