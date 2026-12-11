@@ -23184,6 +23184,8 @@ function registerSearchDocs(server) {
 
 // src/tools/signals.ts
 var BUILT_IN_TERMS = ["customer", "member", "model", "provider", "credit", "outcome", "unit", "composite"];
+var TIME_TERMS = ["time.hour", "time.day", "time.week", "time.month"];
+var isTimeTerm = (term) => TIME_TERMS.includes(term);
 var CUSTOM_PREFIX = "custom.";
 var CUSTOM_KEY_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
 var MAX_TERMS = 3;
@@ -23208,8 +23210,8 @@ function termRefusal(term) {
     const key = term.slice(CUSTOM_PREFIX.length);
     return CUSTOM_KEY_PATTERN.test(key) ? null : keyRule(key);
   }
-  if (!BUILT_IN_TERMS.includes(term)) {
-    return `groupBy term "${term}" is not known. Use customer, member, model, provider, credit, outcome, unit, composite or custom.<key>.`;
+  if (!BUILT_IN_TERMS.includes(term) && !isTimeTerm(term)) {
+    return `groupBy term "${term}" is not known. Use customer, member, model, provider, credit, outcome, unit, composite, time.hour, time.day, time.week, time.month or custom.<key>.`;
   }
   return null;
 }
@@ -23222,10 +23224,12 @@ var groupBy = external_exports.array(external_exports.string()).superRefine((ter
     if (seen.has(term)) return issue2(ctx, `groupBy term "${term}" is sent twice.`);
     seen.add(term);
   }
+  if (terms.filter(isTimeTerm).length > 1) return issue2(ctx, "groupBy takes one time term at most.");
 }).optional().describe(
   [
     "0\u20133 group-by terms. Built in: customer, member, model, provider, credit, outcome, unit, composite.",
     "A custom field: custom.<key>, a key the signals send in their `custom` block (e.g. custom.workforce).",
+    "One time term at most: time.hour (period of 31 days or less), time.day (1 year or less), time.week (from Monday) or time.month; UTC buckets by when the signal was received.",
     "Left out or []: no grouping \u2014 one entry with `group: {}` and the totals of every matching signal."
   ].join(" ")
 );
@@ -23343,6 +23347,7 @@ function registerSignalTools(server, cnk) {
         "It never sends a signal and never changes a balance. Success signals only (no status filter).",
         "",
         "- groupBy: 0\u20133 terms (customer, member, model, provider, credit, outcome, unit, composite, custom.<key>). None: one entry with `group: {}` and the totals of every matching signal.",
+        `  One of them may be a time term: time.hour, time.day, time.week (weeks start on Monday) or time.month, in UTC, by when the signal was received. Its value is the bucket's start, e.g. "2026-12-07T00:00:00.000Z"; buckets with no signals are left out and the oldest bucket comes first. time.hour takes a period of 31 days or less and time.day 1 year or less (a longer one is a 400). Any query takes a period of 3 years or less.`,
         '- fields: each a field name (its SUM) or one field with its function, e.g. { "creditsUsed": "AVG" }. Functions SUM, AVG, MIN, MAX. Left out: every field with SUM.',
         "  signals = number of signals; providerCost = provider cost; customerCost = customer cost; creditsUsed; unitsUsed; outcomesUsed = outcome completions; compositesUsed = composite completions.",
         "  AVG / MIN / MAX count only the signals of that kind: providerCost the wallet, credit, outcome-step and unit signals; creditsUsed the credit signals; unitsUsed the unit signals; outcomesUsed and compositesUsed the completions (each 1); signals and customerCost every signal. A group with no such signal gives 0.",

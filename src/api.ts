@@ -287,7 +287,8 @@ export type SignalQueryFunction = "SUM" | "AVG" | "MIN" | "MAX";
 /** Body of `POST /api/v1/signal/query` (SE-561). Every key is optional. */
 export interface SignalQueryInput {
   /** 0–3 terms: customer, member, model, provider, credit, outcome, unit,
-   *  composite or `custom.<key>`. Left out or `[]` = one group of every signal. */
+   *  composite, `custom.<key>`, or one time term (`time.hour`, `time.day`,
+   *  `time.week`, `time.month`, UTC). Left out or `[]` = one group of every signal. */
   groupBy?: string[];
   /** Each entry: a field name (its SUM) or `{ field: function }` with exactly
    *  one key. Left out = every field with SUM. */
