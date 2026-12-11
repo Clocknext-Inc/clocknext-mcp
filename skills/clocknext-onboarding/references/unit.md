@@ -69,8 +69,9 @@ balance alone. See [`code-metering.md`](code-metering.md).
 
 ## In a plan
 Granted via a **UNIT component** referencing the unit id:
-- **ADVANCE** — prepay a `quantity` (priced through the tiers at purchase).
-- **ARREAR** — meter actual events (optionally [wallet-funded](wallet.md)).
+- **ADVANCE** — prepay a `quantity` × the `flatPrice`. FLAT units only: Slab and volume units are billed in arrear
+  (an ADVANCE line with a SLAB or VOLUME unit is refused, 400).
+- **ARREAR** — meter actual events, priced through the tiers (optionally [wallet-funded](wallet.md)).
 See [`plans.md`](plans.md).
 
 ## Common mistakes

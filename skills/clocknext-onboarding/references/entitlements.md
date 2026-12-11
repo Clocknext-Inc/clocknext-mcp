@@ -71,8 +71,10 @@ Giving it to the customer adds **one more line** to that customer's **running su
 (not a free plan, not on hold, not ending):
 - **Advance** — the customer pays quantity × its price at the start of each cycle. The line
   is active **at once** with 0 (the customer can use it, going below 0), the first invoice is
-  raised **at once**, and paying it adds the quantity.
-- **Metered** (arrear) — billed at the end of each cycle for what was used.
+  raised **at once**, and paying it adds the quantity. With `term: ONE_TIME` it is billed and
+  granted **once**, on that first invoice, and never again (no rollover). A slab or volume unit
+  can't be Advance: Slab and volume units are billed in arrear.
+- **Metered** (arrear) — billed at the end of each cycle for what was used. Never ONE_TIME.
 
 One customer holds it, and **keeps** it: there is no remove. A plan change carries it over to
 the new plan. When the customer has **no plan** (cancelled, hold ran out, plan-change invoice

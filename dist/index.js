@@ -21795,7 +21795,10 @@ var customerLineShape = {
     "ADVANCE: the customer pays quantity \xD7 the entitlement's price at the start of each cycle (an invoice is raised at once). ARREAR (Metered): billed at the end of each cycle for what was used."
   ),
   quantity: external_exports.number().int().positive().optional().describe("REQUIRED for ADVANCE: the quantity granted each cycle, a whole number above 0. Not allowed for ARREAR."),
-  rollover: external_exports.boolean().optional().describe("ADVANCE only: carry what's left this cycle into the next one. Default false. Not allowed for ARREAR.")
+  rollover: external_exports.boolean().optional().describe("ADVANCE only: carry what's left this cycle into the next one. Default false. Not allowed for ARREAR or ONE_TIME."),
+  term: external_exports.enum(["RECURRING", "ONE_TIME"]).optional().describe(
+    "ADVANCE only. RECURRING (default): billed every cycle. ONE_TIME: billed once, on the first invoice, never again (no rollover). Not allowed for ARREAR."
+  )
 };
 function checkCustomerLine(line) {
   if (!line.customerId && !line.externalId) {
@@ -21805,10 +21808,12 @@ function checkCustomerLine(line) {
     if (line.quantity === void 0) {
       return "An ADVANCE line needs `quantity`: the quantity granted each cycle, a whole number above 0.";
     }
+    if (line.term === "ONE_TIME" && line.rollover === true) return "A ONE_TIME line has no `rollover`. Leave it out.";
     return null;
   }
   if (line.quantity !== void 0) return "A metered (ARREAR) line has no `quantity`. Leave it out.";
   if (line.rollover !== void 0) return "A metered (ARREAR) line has no `rollover`. Leave it out.";
+  if (line.term === "ONE_TIME") return "A metered (ARREAR) line can't be ONE_TIME. Leave `term` out.";
   return null;
 }
 function lineBody(line) {
@@ -21866,6 +21871,8 @@ function registerCustomerEntitlementTools(server, cnk) {
           "Rules:",
           "- \u26D4 ADVANCE raises a REAL invoice of quantity \xD7 price at once (real money on a live org). It is paid from the customer's invoice balance first, then charged to their saved card when auto-payment is on. Only call this after the user approved this exact add (customer, billing mode, quantity, amount) in a question asked ALONE \u2014 never bundled, never inferred from an earlier yes.",
           "- ADVANCE needs `quantity` (whole, above 0) and may set `rollover`. The line is ACTIVE at once with 0 (the customer can use it, going below 0); paying the invoice adds the quantity, and each renewal bills and grants it like a plan line. ARREAR (metered) takes neither and bills what was used at the end of each cycle.",
+          "- ADVANCE may set term:'ONE_TIME': billed and granted once, on the first invoice, never again (no rollover, no recurring grant). Leave term out for RECURRING. ARREAR can't be ONE_TIME.",
+          ...kind === "unit" ? ["- Slab and volume units are billed in arrear: a SLAB or VOLUME unit can only be added ARREAR (ADVANCE is refused, 400)."] : [],
           `- Only a private ${label} can be given (make one with clocknext_create_${kind} and \`private: true\`; ids from ${list}). It must not be archived, and only one customer can hold it \u2014 the customer keeps it (there is no remove; with no plan it waits for their next plan).`,
           "- The customer needs a running subscription (not on a free plan, not on hold, not ending)."
         ].join("\n"),
@@ -22007,7 +22014,10 @@ var planComponent = external_exports.object({
     "REQUIRED on an ADVANCE CREDIT/OUTCOME/UNIT/COMPOSITE line: the quantity granted each cycle (whole number; 0 is allowed \u2014 the entitlement exists and can be topped up by hand). Not allowed on any other line (leave it out for ARREAR). For COMPOSITE + ADVANCE it is a prepaid POOL of composite-occurrence slots shared across the wrapped items: each distinct tag value claims one slot on completion, repeats reuse it; running past the pool is allowed and carries as debt into the next cycle."
   ),
   rollover: external_exports.boolean().optional().describe(
-    "ADVANCE CREDIT/OUTCOME/COMPOSITE/WALLET only: carry what's left this cycle into the next one instead of resetting. Default false. `true` on a UNIT, FLAT or ARREAR line, or on any line of a FREE plan, is refused (400)."
+    "RECURRING ADVANCE CREDIT/OUTCOME/UNIT/COMPOSITE/WALLET only: carry what's left this cycle into the next one instead of resetting. Default false. `true` on a FLAT, ARREAR or ONE_TIME line, or on any line of a FREE plan, is refused (400)."
+  ),
+  term: external_exports.enum(["RECURRING", "ONE_TIME"]).optional().describe(
+    "ADVANCE CREDIT/OUTCOME/UNIT/COMPOSITE lines of a paid plan only. RECURRING (default): billed and granted every cycle. ONE_TIME: billed and granted once, on the first invoice, never again; its balance carries over, and it has no rollover. ONE_TIME on an ARREAR, WALLET or FLAT line, or on a FREE plan, is refused (400). Plans read it back on every line."
   )
 }).describe("One entitlement line in the plan.");
 var unitTier = external_exports.object({
@@ -22312,6 +22322,7 @@ async function outcomeBody(cnk, args, requireModels) {
   }
   return { ...body, steps: outSteps };
 }
+var SLAB_TEXT = "Slab and volume units are billed in arrear";
 var PARTIAL_UPDATE_RULE = "- Partial update: pass the id plus ONLY the fields to change; everything you leave out keeps its stored value. Lists you do send (steps, tiers, entitlements) are the complete new list. Active state isn't an update field \u2014 use the archive / unarchive tools.";
 function registerCatalogueTools(server, cnk) {
   registerCrud(server, {
@@ -22327,7 +22338,7 @@ function registerCatalogueTools(server, cnk) {
     input: planInput,
     desc: {
       list: "List the organisation's billing plans (id, name, billing cycle, cost, currency, active, entitlements). Find a plan id, or see what's on offer. Pass active=true for only sellable plans, active=false for only archived ones.",
-      get: "Get one plan's configuration by id \u2014 its `entitlements` (wallet/credit/outcome/unit/flat/composite lines, each with its id, quantity/amount and rollover), billing cycle, cost, priceAdjustment, useWalletForArrear, currency and active state. A composite line reads back as type COMPOSITE with its compositeId, so a read\u2192edit\u2192update round-trip keeps it.",
+      get: "Get one plan's configuration by id \u2014 its `entitlements` (wallet/credit/outcome/unit/flat/composite lines, each with its id, quantity/amount, rollover and term: RECURRING or ONE_TIME), billing cycle, cost (the first invoice), recurringCost (each renewal: cost less the ONE_TIME lines), priceAdjustment, useWalletForArrear, currency and active state. A composite line reads back as type COMPOSITE with its compositeId, so a read\u2192edit\u2192update round-trip keeps it.",
       create: [
         "Create a billing plan bundling one or more `entitlements`: WALLET (prepaid USD balance, debited at raw model cost \u2014 no margin), FLAT (one-off fee), CREDIT/OUTCOME/UNIT entitlements referencing an existing resource by id, or COMPOSITE referencing an existing composite by compositeId.",
         "",
@@ -22335,8 +22346,10 @@ function registerCatalogueTools(server, cnk) {
         "- Create referenced credits/outcomes/units first (clocknext_create_credit / _outcome / _unit), then pass their ids. Every item referenced must be active.",
         "- To SELL a composite, add a COMPOSITE entitlement with the composite's id as compositeId (clocknext_list_composites). This is the only thing that makes a composite bill \u2014 the catalogue entry alone charges nobody, errors nowhere, and looks configured. For ADVANCE, its quantity is a prepaid POOL of occurrence slots shared across the wrapped items.",
         "- Each entitlement's billingMode is ADVANCE (up-front grant) or ARREAR (metered). An ADVANCE credit/outcome/unit/composite line needs `quantity` (0 is allowed); an ADVANCE WALLET line needs `amount` (0 is allowed); a FLAT line needs `amount` above 0. A field that doesn't fit the line is refused (400), never dropped.",
-        "- Set rollover:true on an ADVANCE credit/outcome/composite/wallet line to carry what's left into the next cycle.",
-        "- The price is the sum of the ADVANCE lines. Send `cost` only to set a different total.",
+        "- Set rollover:true on an ADVANCE credit/outcome/unit/composite/wallet line to carry what's left into the next cycle.",
+        "- Set term:'ONE_TIME' on an ADVANCE credit/outcome/unit/composite line to bill and grant it once, on the first invoice, never again (no rollover on it). Leave term out for RECURRING (every cycle). A paid plan may be all ONE_TIME.",
+        `- ${SLAB_TEXT}: a SLAB or VOLUME unit can only be an ARREAR line (ADVANCE is refused, 400).`,
+        "- The price (`cost`) is the first invoice: the sum of the ADVANCE lines. Send `cost` only to set a different total. The plan answers `recurringCost`: what each renewal costs (cost less the ONE_TIME lines).",
         "- Set useWalletForArrear:true to pay metered (ARREAR) usage from the plan's prepaid WALLET as it happens (one invoice/cycle, wallet may go negative) instead of a separate cycle-end arrear invoice. Requires >=1 ARREAR credit/outcome/unit/composite AND an ADVANCE WALLET component, or the backend rejects it (400).",
         "- FREE plans must be ADVANCE-only with no FLAT component, and never roll over.",
         "- A plan name already in use is refused (409). The currency is the workspace's primary currency (Settings \u2192 Organization \u2192 Currencies); it can't be chosen here.",
@@ -22349,7 +22362,8 @@ function registerCatalogueTools(server, cnk) {
         PARTIAL_UPDATE_RULE,
         "- `entitlements`, if sent, replaces ALL lines: re-send every line you want to keep, COMPOSITE lines included \u2014 dropping one unsells that composite. Easiest: read it with clocknext_get_plan, edit the list, send it back as-is (ids, compositeId and rollover included).",
         "- Line ids stay the same: a line sent with its `id` updates that line; one sent without an `id` updates the saved line of the same type and item. Only a new line gets a new id; a saved line left out is removed. An unknown `id`, the same `id` twice, or an `id` sent with a different type or item is a 400.",
-        "- Price: without `cost` the plan keeps its saved price, unless the lines really change (added, removed, or a billingMode/quantity/amount/rollover changed) \u2014 then it resets to the sum of the new ADVANCE lines at today's prices. Sending the same lines back keeps the price.",
+        "- ONE_TIME and RECURRING lines, `recurringCost` and the slab/volume rule are as in clocknext_create_plan.",
+        "- Price: without `cost` the plan keeps its saved price, unless the lines really change (added, removed, or a billingMode/quantity/amount/rollover/term changed) \u2014 then it resets to the sum of the new ADVANCE lines at today's prices. Sending the same lines back keeps the price.",
         "- An item already on the plan may stay even if since archived; a newly added one must be active.",
         "- Changes apply to new purchases; customers already on the plan keep their terms until they re-purchase. carryForward is deprecated and ignored."
       ].join("\n"),
@@ -23503,7 +23517,7 @@ function registerWriteEnv(server) {
 // src/index.ts
 async function main() {
   const cnk = makeClient();
-  const server = new McpServer({ name: "clocknext", version: "0.15.0" });
+  const server = new McpServer({ name: "clocknext", version: "0.16.0" });
   registerWhoami(server, cnk);
   registerListModels(server, cnk);
   registerSearchDocs(server);
