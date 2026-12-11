@@ -23,7 +23,12 @@ export function errMsg(err: unknown): string {
     // A locked feature also names the feature, so the agent can tell the user
     // which part of their Clocknext plan to upgrade.
     const feature = err instanceof FeatureLockedError && err.feature ? ` [feature: ${err.feature}]` : "";
-    return `Clocknext ${err.constructor.name}${err.status ? ` (${err.status})` : ""}: ${err.message}${feature}`;
+    // An archive or unarchive refusal (SE-680): the message names up to 3 items, so give the code and every one.
+    const list = err.usedBy ?? err.archivedEntitlements;
+    const blocking = list
+      ? ` [code: ${err.code}; ${err.usedBy ? "usedBy" : "archivedEntitlements"}: ${list.map((i) => `${i.type} "${i.name}" (${i.id})`).join(", ")}]`
+      : "";
+    return `Clocknext ${err.constructor.name}${err.status ? ` (${err.status})` : ""}: ${err.message}${feature}${blocking}`;
   }
   return err instanceof Error ? err.message : String(err);
 }

@@ -21155,11 +21155,20 @@ var MAX_DELAY_MS = 1e4;
 var ClocknextError = class extends Error {
   status;
   retryable;
+  /** `statusDetail.code`, when the API names the reason. */
+  code;
+  /** 409 `ENTITLEMENT_IN_USE`: every active plan, package and composite that includes the entitlement. */
+  usedBy;
+  /** 409 `INCLUDES_ARCHIVED_ENTITLEMENT`: every archived entitlement that the plan, package or composite includes. */
+  archivedEntitlements;
   constructor(message, opts = {}) {
     super(message);
     this.name = new.target.name;
     this.status = opts.status;
     this.retryable = opts.retryable ?? false;
+    this.code = opts.code;
+    this.usedBy = opts.usedBy;
+    this.archivedEntitlements = opts.archivedEntitlements;
     Object.setPrototypeOf(this, new.target.prototype);
   }
 };
@@ -21200,6 +21209,10 @@ var NetworkError = class extends ClocknextError {
     super(message, { retryable: true });
   }
 };
+function blockingItems(value) {
+  if (!Array.isArray(value)) return void 0;
+  return value.filter((v) => typeof v === "object" && v !== null).map((v) => ({ type: String(v.type ?? ""), id: String(v.id ?? ""), name: String(v.name ?? "") }));
+}
 function errorFromResponse(status, message, retryAfterMs, lock = {}) {
   const text = message || `Request failed with status ${status}.`;
   if (status === 400) {
@@ -21224,7 +21237,13 @@ function errorFromResponse(status, message, retryAfterMs, lock = {}) {
     return new ClocknextError(text, { status, retryable: true });
   }
   if (status === 409) {
-    return new ConflictError(text, { status, retryable: true });
+    return new ConflictError(text, {
+      status,
+      retryable: true,
+      code: lock.code,
+      usedBy: lock.usedBy,
+      archivedEntitlements: lock.archivedEntitlements
+    });
   }
   if (status === 422) {
     if (/insufficient/i.test(text)) {
@@ -21368,7 +21387,9 @@ var ClocknextApi = class {
       const feature = typeof result?.feature === "string" ? result.feature : response.headers.get("x-feature-locked") ?? void 0;
       throw errorFromResponse(response.status, message2, retryAfterMs, {
         code: detail?.code,
-        feature
+        feature,
+        usedBy: blockingItems(result?.usedBy),
+        archivedEntitlements: blockingItems(result?.archivedEntitlements)
       });
     }
     const oldEnvelope = body;
@@ -21723,7 +21744,9 @@ function errorResult(message) {
 function errMsg(err) {
   if (err instanceof ClocknextError) {
     const feature = err instanceof FeatureLockedError && err.feature ? ` [feature: ${err.feature}]` : "";
-    return `Clocknext ${err.constructor.name}${err.status ? ` (${err.status})` : ""}: ${err.message}${feature}`;
+    const list = err.usedBy ?? err.archivedEntitlements;
+    const blocking = list ? ` [code: ${err.code}; ${err.usedBy ? "usedBy" : "archivedEntitlements"}: ${list.map((i) => `${i.type} "${i.name}" (${i.id})`).join(", ")}]` : "";
+    return `Clocknext ${err.constructor.name}${err.status ? ` (${err.status})` : ""}: ${err.message}${feature}${blocking}`;
   }
   return err instanceof Error ? err.message : String(err);
 }
@@ -22265,7 +22288,7 @@ function registerCrud(server, opts) {
         "Rules:",
         `- This and clocknext_archive_${resource} are the only way to change active state \u2014 no update tool takes isActive.`,
         `- Prefer this over creating a replacement: agentKeys/identities are unique org-wide, so a parked ${resource} must be revived, never duplicated.`,
-        `- A private ${resource} that a customer holds: their line opens again \u2014 at once on their running plan (Advance: at 0 with its own invoice; paying it adds the quantity), when the renewal is paid if the plan is on hold, or as \`NO_PLAN\` until their next paid plan.`
+        resource === "plan" ? "- Refused with 409 `INCLUDES_ARCHIVED_ENTITLEMENT` (nothing is restored) while the plan includes an archived credit, outcome, unit or composite. The error lists every one (`archivedEntitlements`): unarchive them first, then unarchive the plan." : `- A private ${resource} that a customer holds: their line opens again \u2014 at once on their running plan (Advance: at 0 with its own invoice; paying it adds the quantity), when the renewal is paid if the plan is on hold, or as \`NO_PLAN\` until their next paid plan.`
       ].join("\n"),
       inputSchema: { id: external_exports.string().describe(`The ${resource} id to reactivate.`) },
       annotations: {
@@ -22438,7 +22461,8 @@ function registerCatalogueTools(server, cnk) {
         "Archive a credit TYPE (isActive\u2192false) \u2014 the API never deletes; this is how it is retired.",
         "",
         "Rules:",
-        "- Recorded usage and any plan already granting it keep working (update those plans with clocknext_update_plan to stop offering it); it just can't be added to new plans or composites and drops out of active lists.",
+        "- Recorded usage is kept; it just can't be added to new plans or composites and drops out of active lists.",
+        "- Refused with 409 `ENTITLEMENT_IN_USE` (nothing is archived) while an active plan, package or composite includes it \u2014 unless it is private. The error lists every one (`usedBy`): archive them, or update them to drop this credit, then archive it.",
         "- Reversible: reactivate with clocknext_unarchive_credit.",
         "- A private credit that a customer holds: their line ends now (Advance: what is left is written off, an unpaid add invoice is voided; Metered: the use so far is billed at the cycle end). The customer keeps it (`customer.status` `ARCHIVED`); clocknext_unarchive_credit opens their line again.",
         "- Unrelated to archiving a customer, ending a purchase, or clearing a balance."
@@ -22487,7 +22511,8 @@ function registerCatalogueTools(server, cnk) {
         "Deactivate an outcome TYPE (sets isActive\u2192false) \u2014 Clocknext's soft archive, NOT a delete.",
         "",
         "Rules:",
-        "- Steps and any in-flight/completed history are kept; existing plans and in-progress outcomes are unaffected; it just can't be added to new plans or composites and drops out of active lists.",
+        "- Steps and any in-flight/completed history are kept, and in-progress outcomes finish; it just can't be added to new plans or composites and drops out of active lists.",
+        "- Refused with 409 `ENTITLEMENT_IN_USE` (nothing is archived) while an active plan, package or composite includes it \u2014 unless it is private. The error lists every one (`usedBy`): archive them, or update them to drop this outcome, then archive it.",
         "- Reversible: reactivate with clocknext_unarchive_outcome.",
         "- A private outcome that a customer holds: their line ends now (Advance: what is left is written off, an unpaid add invoice is voided; Metered: the use so far is billed at the cycle end). The customer keeps it (`customer.status` `ARCHIVED`); clocknext_unarchive_outcome opens their line again.",
         "- Unrelated to archiving a customer or ending a purchase."
@@ -22532,7 +22557,8 @@ function registerCatalogueTools(server, cnk) {
         "Archive a unit TYPE (isActive\u2192false) \u2014 the API never deletes; this is how it is retired.",
         "",
         "Rules:",
-        "- Recorded usage is kept and existing plans metering it keep working; it just can't be added to new plans or composites and drops out of active lists.",
+        "- Recorded usage is kept; it just can't be added to new plans or composites and drops out of active lists.",
+        "- Refused with 409 `ENTITLEMENT_IN_USE` (nothing is archived) while an active plan, package or composite includes it \u2014 unless it is private. The error lists every one (`usedBy`): archive them, or update them to drop this unit, then archive it.",
         "- Reversible: reactivate with clocknext_unarchive_unit.",
         "- A private unit that a customer holds: their line ends now (Advance: what is left is written off, an unpaid add invoice is voided; Metered: the use so far is billed at the cycle end). The customer keeps it (`customer.status` `ARCHIVED`); clocknext_unarchive_unit opens their line again.",
         "- Unrelated to archiving a customer or ending a purchase."
@@ -22720,7 +22746,7 @@ function registerCompositeTools(server, cnk) {
         "",
         "Rules:",
         "- New signals stop resolving to it (a tag naming it is then ignored); every row it already owns keeps pointing at it, so its history stays intact.",
-        "- Plans already selling it are unaffected \u2014 update those plans with clocknext_update_plan to stop selling it.",
+        "- Refused with 409 `ENTITLEMENT_IN_USE` (nothing is archived) while an active plan or package includes it \u2014 unless it is private. The error lists every one (`usedBy`): archive them, or update them to drop this composite, then archive it.",
         "- Reversible: reactivate with clocknext_unarchive_composite.",
         "- A private composite that a customer holds: their line ends now (Advance: its pool goes, an unpaid add invoice is voided; Metered: the use so far is billed at the cycle end). The customer keeps it (`customer.status` `ARCHIVED`); clocknext_unarchive_composite opens their line again."
       ].join("\n"),
@@ -22739,7 +22765,7 @@ function registerCompositeTools(server, cnk) {
     "clocknext_unarchive_composite",
     {
       title: "Clocknext: unarchive composite",
-      description: "Reactivate an archived composite (sets isActive\u2192true) \u2014 the reverse of clocknext_archive_composite. Same refId, same wrapped items; its tag resolves again for new signals. Prefer this over creating a replacement. A private composite that a customer holds: their line opens again \u2014 at once on their running plan (Advance: with its own invoice; paying it adds the quantity), when the renewal is paid if the plan is on hold, or as `NO_PLAN` until their next paid plan.",
+      description: "Reactivate an archived composite (sets isActive\u2192true) \u2014 the reverse of clocknext_archive_composite. Same refId, same wrapped items; its tag resolves again for new signals. Prefer this over creating a replacement. Refused with 409 `INCLUDES_ARCHIVED_ENTITLEMENT` (nothing is restored) while it includes an archived credit, outcome or unit; the error lists every one (`archivedEntitlements`): unarchive them first. A private composite that a customer holds: their line opens again \u2014 at once on their running plan (Advance: with its own invoice; paying it adds the quantity), when the renewal is paid if the plan is on hold, or as `NO_PLAN` until their next paid plan.",
       inputSchema: { id: external_exports.string().describe("The composite id to reactivate.") },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true }
     },
@@ -23350,6 +23376,8 @@ function registerSearchDocs(server) {
 
 // src/tools/signals.ts
 var BUILT_IN_TERMS = ["customer", "member", "model", "provider", "credit", "outcome", "unit", "composite"];
+var TIME_TERMS = ["time.hour", "time.day", "time.week", "time.month"];
+var isTimeTerm = (term) => TIME_TERMS.includes(term);
 var CUSTOM_PREFIX = "custom.";
 var CUSTOM_KEY_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
 var MAX_TERMS = 3;
@@ -23374,8 +23402,8 @@ function termRefusal(term) {
     const key = term.slice(CUSTOM_PREFIX.length);
     return CUSTOM_KEY_PATTERN.test(key) ? null : keyRule(key);
   }
-  if (!BUILT_IN_TERMS.includes(term)) {
-    return `groupBy term "${term}" is not known. Use customer, member, model, provider, credit, outcome, unit, composite or custom.<key>.`;
+  if (!BUILT_IN_TERMS.includes(term) && !isTimeTerm(term)) {
+    return `groupBy term "${term}" is not known. Use customer, member, model, provider, credit, outcome, unit, composite, time.hour, time.day, time.week, time.month or custom.<key>.`;
   }
   return null;
 }
@@ -23388,10 +23416,12 @@ var groupBy = external_exports.array(external_exports.string()).superRefine((ter
     if (seen.has(term)) return issue2(ctx, `groupBy term "${term}" is sent twice.`);
     seen.add(term);
   }
+  if (terms.filter(isTimeTerm).length > 1) return issue2(ctx, "groupBy takes one time term at most.");
 }).optional().describe(
   [
     "0\u20133 group-by terms. Built in: customer, member, model, provider, credit, outcome, unit, composite.",
     "A custom field: custom.<key>, a key the signals send in their `custom` block (e.g. custom.workforce).",
+    "One time term at most: time.hour (period of 31 days or less), time.day (1 year or less), time.week (from Monday) or time.month; UTC buckets by when the signal was received.",
     "Left out or []: no grouping \u2014 one entry with `group: {}` and the totals of every matching signal."
   ].join(" ")
 );
@@ -23509,6 +23539,7 @@ function registerSignalTools(server, cnk) {
         "It never sends a signal and never changes a balance. Success signals only (no status filter).",
         "",
         "- groupBy: 0\u20133 terms (customer, member, model, provider, credit, outcome, unit, composite, custom.<key>). None: one entry with `group: {}` and the totals of every matching signal.",
+        `  One of them may be a time term: time.hour, time.day, time.week (weeks start on Monday) or time.month, in UTC, by when the signal was received. Its value is the bucket's start, e.g. "2026-12-07T00:00:00.000Z"; buckets with no signals are left out and the oldest bucket comes first. time.hour takes a period of 31 days or less and time.day 1 year or less (a longer one is a 400). Any query takes a period of 3 years or less.`,
         '- fields: each a field name (its SUM) or one field with its function, e.g. { "creditsUsed": "AVG" }. Functions SUM, AVG, MIN, MAX. Left out: every field with SUM.',
         "  signals = number of signals; providerCost = provider cost; customerCost = customer cost; creditsUsed; unitsUsed; outcomesUsed = outcome completions; compositesUsed = composite completions.",
         "  AVG / MIN / MAX count only the signals of that kind: providerCost the wallet, credit, outcome-step and unit signals; creditsUsed the credit signals; unitsUsed the unit signals; outcomesUsed and compositesUsed the completions (each 1); signals and customerCost every signal. A group with no such signal gives 0.",
