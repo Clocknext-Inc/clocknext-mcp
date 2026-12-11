@@ -248,7 +248,7 @@ export function registerCompositeTools(server: McpServer, cnk: ClocknextApi): vo
         "",
         "Rules:",
         "- New signals stop resolving to it (a tag naming it is then ignored); every row it already owns keeps pointing at it, so its history stays intact.",
-        "- Plans already selling it are unaffected — update those plans with clocknext_update_plan to stop selling it.",
+        "- Refused with 409 `ENTITLEMENT_IN_USE` (nothing is archived) while an active plan or package includes it — unless it is private. The error lists every one (`usedBy`): archive them, or update them to drop this composite, then archive it.",
         "- Reversible: reactivate with clocknext_unarchive_composite.",
         "- A private composite that a customer holds: their line ends now (Advance: its pool goes, an unpaid add invoice is voided; Metered: the use so far is billed at the cycle end). The customer keeps it (`customer.status` `ARCHIVED`); clocknext_unarchive_composite opens their line again.",
       ].join("\n"),
@@ -269,7 +269,7 @@ export function registerCompositeTools(server: McpServer, cnk: ClocknextApi): vo
     {
       title: "Clocknext: unarchive composite",
       description:
-        "Reactivate an archived composite (sets isActive→true) — the reverse of clocknext_archive_composite. Same refId, same wrapped items; its tag resolves again for new signals. Prefer this over creating a replacement. A private composite that a customer holds: their line opens again — at once on their running plan (Advance: with its own invoice; paying it adds the quantity), when the renewal is paid if the plan is on hold, or as `NO_PLAN` until their next paid plan.",
+        "Reactivate an archived composite (sets isActive→true) — the reverse of clocknext_archive_composite. Same refId, same wrapped items; its tag resolves again for new signals. Prefer this over creating a replacement. Refused with 409 `INCLUDES_ARCHIVED_ENTITLEMENT` (nothing is restored) while it includes an archived credit, outcome or unit; the error lists every one (`archivedEntitlements`): unarchive them first. A private composite that a customer holds: their line opens again — at once on their running plan (Advance: with its own invoice; paying it adds the quantity), when the renewal is paid if the plan is on hold, or as `NO_PLAN` until their next paid plan.",
       inputSchema: { id: z.string().describe("The composite id to reactivate.") },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
