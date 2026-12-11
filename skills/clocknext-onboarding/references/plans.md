@@ -86,6 +86,11 @@ as-is (line `id`s, `compositeId` and `rollover` included).
 
 Nothing is ever deleted: **archive**
 (`clocknext_archive_plan`) retires a plan and `clocknext_unarchive_plan` restores it.
+An active plan holds its entitlements: archiving a credit, outcome, unit or composite that it
+includes is refused with 409 `ENTITLEMENT_IN_USE`, and the error lists every plan, package and
+composite in the way (`usedBy`). And a plan that includes an archived entitlement can't be
+restored: 409 `INCLUDES_ARCHIVED_ENTITLEMENT`, with the list in `archivedEntitlements`.
+Unarchive those first.
 
 ## Due-at-purchase cost (verified) — only ADVANCE components count
 

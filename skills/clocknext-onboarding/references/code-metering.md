@@ -151,6 +151,9 @@ To read them back (both tools are read only):
   (`groupBy: ["custom.workforce"]`, `filters: { "custom.region": "eu" }`, and optional
   `fields` such as `["signals", { "customerCost": "MAX" }]`): up to 50 groups a page,
   highest `customerCost` first (a group with no value for a term last), Success signals only.
+  Add one time term to see it over time: `groupBy: ["time.day", "custom.workforce"]` gives one
+  group per UTC day (also `time.hour`, `time.week` from Monday, `time.month`), oldest day first.
+  `time.hour` takes a period of 31 days or less, `time.day` 1 year or less, and any query 3 years or less.
 
 That answers questions like "which workforce cost the most last month" without touching any code.
 

@@ -35,6 +35,14 @@
  *   Q10 The version is 0.16.0 (SE-694 release bump, 2026-12-11; was 0.15.0) in package.json, server.json (both), src/index.ts
  *      and .claude-plugin/plugin.json.
  *
+ * SE-692 (decided 2026-12-10):
+ *   Q11 groupBy takes one time term: time.hour, time.day, time.week or
+ *      time.month (UTC, by when the signal was received). A second time term
+ *      is refused with the route's text "groupBy takes one time term at most.";
+ *      the unknown-term text lists the time terms. The period limits (31 days
+ *      for time.hour, 1 year for time.day) are the route's: the tool passes
+ *      its 400 on. The description and the onboarding skill name the terms.
+ *
  * Needs no server: it registers the tools on a stand-in server, stubs `fetch`,
  * and reads back the requests the tool sends.
  *
@@ -190,7 +198,7 @@ async function main(): Promise<void> {
   const parses = (label: string, args: Record<string, unknown>) => check(label, refusal(args) === "", refusal(args));
 
   expect("4 terms", { groupBy: ["customer", "member", "model", "provider"] }, "groupBy takes at most 3 terms.");
-  expect("unknown term", { groupBy: ["foo"] }, 'groupBy term "foo" is not known. Use customer, member, model, provider, credit, outcome, unit, composite or custom.<key>.');
+  expect("unknown term", { groupBy: ["foo"] }, 'groupBy term "foo" is not known. Use customer, member, model, provider, credit, outcome, unit, composite, time.hour, time.day, time.week, time.month or custom.<key>.');
   expect("term sent twice", { groupBy: ["model", "model"] }, 'groupBy term "model" is sent twice.');
   expect("bad custom key in groupBy", { groupBy: ["custom.team name"] }, 'custom key "team name" must be 1–64 letters, digits, _ . or -.');
   parses("groupBy [] (no grouping)", { groupBy: [] });
@@ -293,6 +301,26 @@ async function main(): Promise<void> {
   check("type is sent as CREDIT", casedBody.filters?.type === "CREDIT", cased.request?.body ?? "");
   check("the empty custom.region is not sent", !("custom.region" in (casedBody.filters ?? {})), cased.request?.body ?? "");
   check("custom.team is sent", casedBody.filters?.["custom.team"] === "core", cased.request?.body ?? "");
+
+  console.log("Q11 time terms (SE-692)");
+  parses("time.hour", { groupBy: ["time.hour"] });
+  parses("time.day with 2 other terms", { groupBy: ["time.day", "customer", "custom.chat_mode"] });
+  parses("time.week", { groupBy: ["time.week"] });
+  parses("time.month last", { groupBy: ["model", "time.month"] });
+  expect("2 time terms", { groupBy: ["time.day", "time.month"] }, "groupBy takes one time term at most.");
+  expect("an unknown time term", { groupBy: ["time.year"] }, 'groupBy term "time.year" is not known.');
+  expect("4 terms with a time term", { groupBy: ["time.day", "customer", "member", "model"] }, "groupBy takes at most 3 terms.");
+  reply = success(groups);
+  const timed = await call({ groupBy: ["time.day", "customer"] });
+  check("a time term is sent as given", timed.request?.body === JSON.stringify({ groupBy: ["time.day", "customer"] }), timed.request?.body ?? "");
+  const hourText = "time.hour needs a period of 31 days or less. Pick a shorter period or use time.day.";
+  reply = refused(400, hourText);
+  const tooLong = await call({ groupBy: ["time.hour"], filters: { from: "2026-09-01", to: "2026-10-15" } });
+  check("the route's period refusal comes back as an error", tooLong.result.isError === true && tooLong.text.includes(hourText), tooLong.text);
+  const queryDescription = tools.get("clocknext_query_signals")?.config.description ?? "";
+  check("the description names the time terms", ["time.hour", "time.day", "time.week", "time.month"].every((t) => queryDescription.includes(t)), queryDescription);
+  const skillText = readFileSync("skills/clocknext-onboarding/references/code-metering.md", "utf8");
+  check("the skill names a time term", skillText.includes("time.day"), "");
 
   console.log("Q10 version 0.16.0");
   const pkg = JSON.parse(readFileSync("package.json", "utf8"));
