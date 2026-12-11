@@ -32,6 +32,7 @@
  *
  *   npx tsx test/unit-rules-tools.test.ts
  */
+import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { ClocknextApi } from "../src/api";
 import { registerUnitRuleTools } from "../src/tools/unit-rules";
@@ -178,6 +179,10 @@ async function main(): Promise<void> {
   check("quantity 0 makes the signal free", /0[^.]*free/i.test(createText), "");
   const updateText = tool("clocknext_update_unit_rule").config.description ?? "";
   check("update says conditions replace the whole list", /replace/i.test(updateText) && /conditions/.test(updateText), updateText);
+  console.log("SE-698 private unit");
+  check("the texts say customerId is refused on a private unit", /private unit/i.test(createText) && /customerId/.test(createText), "");
+  const privSkill = readFileSync(new URL("../skills/clocknext-onboarding/references/unit.md", import.meta.url), "utf8");
+  check("the skill's unit page says a private unit's rule can't have a customerId condition", /private unit/i.test(privSkill) && /customerId/.test(privSkill) && /can't|cannot/i.test(privSkill), "");
 
   console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILED`);
   process.exit(failures === 0 ? 0 : 1);

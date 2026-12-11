@@ -25,7 +25,7 @@ const condition = z.object({
         "The unit signal field the condition reads:",
         "quantity — the quantity the signal sent (a number).",
         "providerCostUsd — the provider cost the signal sent, in USD (a number).",
-        "customerId — a customer id of this workspace (EQ or NEQ only; archived customers are allowed).",
+        "customerId — a customer id of this workspace (EQ or NEQ only; archived customers are allowed). Refused (400) on a private unit: it has one customer.",
         "custom.<key> — a key of the signal's `custom` object; needs valueType.",
       ].join(" "),
     ),

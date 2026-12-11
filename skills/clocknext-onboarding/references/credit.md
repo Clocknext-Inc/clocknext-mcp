@@ -128,7 +128,10 @@ Tools: `clocknext_list_credit_rules`, `clocknext_get_credit_rule`,
   per matching signal, 0 or more).
 - **Conditions.** `fieldPath` + `operator` + `value` (always a string) + `joiner` (AND/OR).
   `modelName` takes an enabled model id from `clocknext_list_models`; `customerId` a customer id
-  of the workspace; `custom.<key>` needs `valueType`. The same conditions as another rule of the
+  of the workspace (a private credit's rule can't have a `customerId` condition: 400); `custom.<key>` needs `valueType`; `tools.<key>` (e.g. `tools.web_search`) is the
+  quantity of that tool in the signal's `usage.tools`, a number compared with EQ/NEQ/GT/GTE/LT/LTE and
+  0 or more — the tool must have a price on an active model. A tool the signal didn't send
+  never matches (not even `EQ "0"`). The same conditions as another rule of the
   credit are refused (409) — update that rule instead.
 - **Update is partial**, but `conditions` sent replaces the whole list.
 - It needs the Credit rules feature (a 403 naming `CREDIT_RULES` otherwise) and takes effect on
