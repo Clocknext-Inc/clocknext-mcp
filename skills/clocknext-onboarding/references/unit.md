@@ -91,7 +91,7 @@ delete: turn a rule off with `isActive: false`.
 - **Quantity.** A whole number, 0 or more; 0 makes the signal free.
 - **Conditions.** `fieldPath` + `operator` + `value` (always a string) + `joiner` (AND/OR).
   The fields are `quantity`, `providerCostUsd`, `customerId` (`EQ`/`NEQ`, a customer id of the
-  workspace) and `custom.<key>` (needs `valueType`). The same conditions as another rule of the
+  workspace; a private unit's rule can't have a `customerId` condition: 400) and `custom.<key>` (needs `valueType`). The same conditions as another rule of the
   unit are refused (409) — update that rule instead.
 - **Update is partial**, but `conditions` sent replaces the whole list.
 - A signal that a composite bills still shows the rule, and is not counted on the unit.

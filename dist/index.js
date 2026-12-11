@@ -22789,7 +22789,8 @@ var condition = external_exports.object({
       "status \u2014 SUCCESS, FAILURE or PENDING.",
       "inputTokens / outputTokens / cacheTokens / totalTokens \u2014 numbers.",
       "providedCost \u2014 what the call cost at the provider, in USD, tool cost (the signal's usage.tools) included.",
-      "customerId \u2014 a customer id of this workspace (archived customers are allowed).",
+      "customerId \u2014 a customer id of this workspace (archived customers are allowed). Refused (400) on a private credit: it has one customer.",
+      "tools.<key> \u2014 the quantity of that tool in the signal's usage.tools (e.g. tools.web_search), a number: use EQ/NEQ/GT/GTE/LT/LTE and a value of 0 or more, no valueType. The tool must have a price on an active model of the workspace (see clocknext_list_models), else 400. A signal that didn't send the tool never matches, not even EQ '0'.",
       "custom.<key> \u2014 a key of the signal's `custom` object; needs valueType."
     ].join(" ")
   ),
@@ -22934,7 +22935,7 @@ var condition2 = external_exports.object({
       "The unit signal field the condition reads:",
       "quantity \u2014 the quantity the signal sent (a number).",
       "providerCostUsd \u2014 the provider cost the signal sent, in USD (a number).",
-      "customerId \u2014 a customer id of this workspace (EQ or NEQ only; archived customers are allowed).",
+      "customerId \u2014 a customer id of this workspace (EQ or NEQ only; archived customers are allowed). Refused (400) on a private unit: it has one customer.",
       "custom.<key> \u2014 a key of the signal's `custom` object; needs valueType."
     ].join(" ")
   ),
@@ -23694,7 +23695,7 @@ function registerWriteEnv(server) {
 // src/index.ts
 async function main() {
   const cnk = makeClient();
-  const server = new McpServer({ name: "clocknext", version: "0.17.0" });
+  const server = new McpServer({ name: "clocknext", version: "0.18.0" });
   registerWhoami(server, cnk);
   registerListModels(server, cnk);
   registerSearchDocs(server);
