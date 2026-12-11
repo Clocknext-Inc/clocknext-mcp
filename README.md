@@ -253,7 +253,8 @@ No manual config, no env vars, nothing to build.
 
 Plus catalogue CRUD (`create_plan` / `create_credit` / `create_outcome` /
 `create_unit` …), credit rules (`list_credit_rules`, `get_credit_rule`,
-`create_credit_rule`, `update_credit_rule`), private entitlements for one
+`create_credit_rule`, `update_credit_rule`), unit rules (`list_unit_rules`,
+`get_unit_rule`, `create_unit_rule`, `update_unit_rule`), private entitlements for one
 customer (`create_credit` / `_outcome` / `_unit` / `_composite` with `private`
 and `customer`, `add_customer_to_credit` / `_outcome` / `_unit` / `_composite`; the customer
 keeps it, there is no remove), customer

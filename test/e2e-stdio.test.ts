@@ -75,6 +75,10 @@ const EXPECTED_TOOLS = [
   "clocknext_bulk_import_customers",
   "clocknext_list_signals",
   "clocknext_query_signals",
+  "clocknext_list_unit_rules",
+  "clocknext_get_unit_rule",
+  "clocknext_create_unit_rule",
+  "clocknext_update_unit_rule",
 ].sort();
 
 /** Tools served by the edge: called only with CN_TEST_EDGE=1. */

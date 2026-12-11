@@ -548,9 +548,9 @@ var require_codegen = __commonJS({
     };
     Else.kind = "else";
     var If = class _If extends BlockNode {
-      constructor(condition2, nodes) {
+      constructor(condition3, nodes) {
         super(nodes);
-        this.condition = condition2;
+        this.condition = condition3;
       }
       render(opts) {
         let code = `if(${this.condition})` + super.render(opts);
@@ -813,8 +813,8 @@ var require_codegen = __commonJS({
         return new code_1._Code(code);
       }
       // `if` clause (or statement if `thenBody` and, optionally, `elseBody` are passed)
-      if(condition2, thenBody, elseBody) {
-        this._blockNode(new If(condition2));
+      if(condition3, thenBody, elseBody) {
+        this._blockNode(new If(condition3));
         if (thenBody && elseBody) {
           this.code(thenBody).else().code(elseBody).endIf();
         } else if (thenBody) {
@@ -825,8 +825,8 @@ var require_codegen = __commonJS({
         return this;
       }
       // `else if` clause - invalid without `if` or after `else` clauses
-      elseIf(condition2) {
-        return this._elseNode(new If(condition2));
+      elseIf(condition3) {
+        return this._elseNode(new If(condition3));
       }
       // `else` clause - only valid after `if` or `else if` clauses
       else() {
@@ -1693,11 +1693,11 @@ var require_defaults = __commonJS({
         (0, util_1.checkStrictMode)(it, `default is ignored for: ${childData}`);
         return;
       }
-      let condition2 = (0, codegen_1._)`${childData} === undefined`;
+      let condition3 = (0, codegen_1._)`${childData} === undefined`;
       if (opts.useDefaults === "empty") {
-        condition2 = (0, codegen_1._)`${condition2} || ${childData} === null || ${childData} === ""`;
+        condition3 = (0, codegen_1._)`${condition3} || ${childData} === null || ${childData} === ""`;
       }
-      gen.if(condition2, (0, codegen_1._)`${childData} = ${(0, codegen_1.stringify)(defaultValue)}`);
+      gen.if(condition3, (0, codegen_1._)`${childData} = ${(0, codegen_1.stringify)(defaultValue)}`);
     }
   }
 });
@@ -2621,11 +2621,11 @@ var require_validate = __commonJS({
           this.errsCount = it.gen.const("_errs", names_1.default.errors);
         }
       }
-      result(condition2, successAction, failAction) {
-        this.failResult((0, codegen_1.not)(condition2), successAction, failAction);
+      result(condition3, successAction, failAction) {
+        this.failResult((0, codegen_1.not)(condition3), successAction, failAction);
       }
-      failResult(condition2, successAction, failAction) {
-        this.gen.if(condition2);
+      failResult(condition3, successAction, failAction) {
+        this.gen.if(condition3);
         if (failAction)
           failAction();
         else
@@ -2642,28 +2642,28 @@ var require_validate = __commonJS({
             this.gen.else();
         }
       }
-      pass(condition2, failAction) {
-        this.failResult((0, codegen_1.not)(condition2), void 0, failAction);
+      pass(condition3, failAction) {
+        this.failResult((0, codegen_1.not)(condition3), void 0, failAction);
       }
-      fail(condition2) {
-        if (condition2 === void 0) {
+      fail(condition3) {
+        if (condition3 === void 0) {
           this.error();
           if (!this.allErrors)
             this.gen.if(false);
           return;
         }
-        this.gen.if(condition2);
+        this.gen.if(condition3);
         this.error();
         if (this.allErrors)
           this.gen.endIf();
         else
           this.gen.else();
       }
-      fail$data(condition2) {
+      fail$data(condition3) {
         if (!this.$data)
-          return this.fail(condition2);
+          return this.fail(condition3);
         const { schemaCode } = this;
-        this.fail((0, codegen_1._)`${schemaCode} !== undefined && (${(0, codegen_1.or)(this.invalid$data(), condition2)})`);
+        this.fail((0, codegen_1._)`${schemaCode} !== undefined && (${(0, codegen_1.or)(this.invalid$data(), condition3)})`);
       }
       error(append, errorParams, errorPaths) {
         if (errorParams) {
@@ -21466,6 +21466,47 @@ var ClocknextApi = class {
     }
   };
   /**
+   * Unit rules of one unit (SE-696), by the unit's id. No DELETE: a rule is
+   * turned off with `isActive: false`. `create` / `update` answer the rule and
+   * `moved` (the other rules whose priority changed).
+   */
+  unitRules = {
+    /** `GET /api/v1/units/:unitId/rules` — in priority order (1 first). */
+    list: async (unitId2) => {
+      const result = await this.request({
+        method: "GET",
+        path: `${idPath("/api/v1/units", unitId2)}/rules`
+      });
+      return result.rules ?? [];
+    },
+    /** `GET /api/v1/units/:unitId/rules/:ruleId`. */
+    get: async (unitId2, ruleId) => {
+      const result = await this.request({
+        method: "GET",
+        path: idPath(`${idPath("/api/v1/units", unitId2)}/rules`, ruleId)
+      });
+      return result.rule;
+    },
+    /** `POST /api/v1/units/:unitId/rules`. */
+    create: async (unitId2, input) => {
+      const result = await this.request({
+        method: "POST",
+        path: `${idPath("/api/v1/units", unitId2)}/rules`,
+        body: input
+      });
+      return { rule: result.rule, moved: result.moved ?? [] };
+    },
+    /** `PATCH /api/v1/units/:unitId/rules/:ruleId` — partial. */
+    update: async (unitId2, ruleId, input) => {
+      const result = await this.request({
+        method: "PATCH",
+        path: idPath(`${idPath("/api/v1/units", unitId2)}/rules`, ruleId),
+        body: input
+      });
+      return { rule: result.rule, moved: result.moved ?? [] };
+    }
+  };
+  /**
    * The same five calls for every catalogue resource. `listKey` / `itemKey`
    * are the fields the server nests the result under, e.g. `{ credits: [...] }`
    * for a list and `{ credit: {...} }` for one item.
@@ -22859,6 +22900,142 @@ function registerCreditRuleTools(server, cnk) {
   );
 }
 
+// src/tools/unit-rules.ts
+var unitId = external_exports.string().min(1).describe("The unit's id (from clocknext_list_units) \u2014 not its agentKey.");
+var condition2 = external_exports.object({
+  fieldPath: external_exports.string().min(1).describe(
+    [
+      "The unit signal field the condition reads:",
+      "quantity \u2014 the quantity the signal sent (a number).",
+      "providerCostUsd \u2014 the provider cost the signal sent, in USD (a number).",
+      "customerId \u2014 a customer id of this workspace (EQ or NEQ only; archived customers are allowed).",
+      "custom.<key> \u2014 a key of the signal's `custom` object; needs valueType."
+    ].join(" ")
+  ),
+  operator: external_exports.enum(["EQ", "NEQ", "GT", "GTE", "LT", "LTE", "CONTAINS", "STARTS_WITH", "ENDS_WITH"]).describe("How the signal's value is compared with `value`."),
+  valueType: external_exports.enum(["STRING", "NUMBER", "BOOLEAN"]).optional().describe("Required for a custom.<key> field only; a built-in field knows its type."),
+  value: external_exports.string().min(1).describe("Always a string, also for a number ('100')."),
+  joiner: external_exports.enum(["AND", "OR"]).nullable().optional().describe("Joins this condition to the one before it. Ignored on the first. Default AND. AND binds tighter than OR.")
+});
+var quantity = external_exports.number().int().min(0).describe("The units a matching signal counts as: a whole number, 0 or more. 0 makes the signal free.");
+var ruleFields2 = {
+  name: external_exports.string().min(1).max(120).describe("Rule name, 1\u2013120 characters."),
+  description: external_exports.string().max(500).nullable().optional().describe("Up to 500 characters; null clears it."),
+  quantity,
+  isActive: external_exports.boolean().optional().describe("Default true. false turns the rule off without deleting it."),
+  priority: external_exports.number().int().min(1).nullable().optional().describe(
+    "1 runs first. A number puts the rule there and the rules from there on move down one (they come back in `moved`). Left out, null or past the end: last."
+  ),
+  conditions: external_exports.array(condition2).min(1).describe("At least one. The same conditions as another rule of the unit are refused (409).")
+};
+function sentOnly2(args) {
+  return Object.fromEntries(Object.entries(args).filter(([, v]) => v !== void 0));
+}
+function registerUnitRuleTools(server, cnk) {
+  server.registerTool(
+    "clocknext_list_unit_rules",
+    {
+      title: "Clocknext: list unit rules",
+      description: [
+        "List a unit's rules in priority order (1 runs first). Each rule has its conditions, its quantity and isActive.",
+        "",
+        "Rules:",
+        "- The first ACTIVE rule whose conditions match a unit signal counts it as the rule's quantity instead of the quantity it sent; only one rule applies. A signal no rule matches counts what it sent.",
+        "- Needs the Unit rules feature; a locked feature is a 403 naming UNIT_RULES."
+      ].join("\n"),
+      inputSchema: { unitId },
+      annotations: { readOnlyHint: true, openWorldHint: true }
+    },
+    async ({ unitId: id }) => {
+      try {
+        const rules = await cnk.unitRules.list(id);
+        return jsonResult({ count: rules.length, rules });
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+  server.registerTool(
+    "clocknext_get_unit_rule",
+    {
+      title: "Clocknext: get unit rule",
+      description: "One rule of a unit, with its conditions, quantity and priority (1 runs first).",
+      inputSchema: { unitId, ruleId: external_exports.string().min(1).describe("The rule's id (from clocknext_list_unit_rules).") },
+      annotations: { readOnlyHint: true, openWorldHint: true }
+    },
+    async ({ unitId: id, ruleId }) => {
+      try {
+        return jsonResult(await cnk.unitRules.get(id, ruleId));
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+  server.registerTool(
+    "clocknext_create_unit_rule",
+    {
+      title: "Clocknext: create unit rule",
+      description: [
+        "Create a rule that counts a unit's matching signals as a fixed number of units \u2014 e.g. count any upload over 100 pages as 100 (a cap), or count trial signals (custom.plan = trial) as 0 (free).",
+        "",
+        "Rules:",
+        "- quantity: a whole number, 0 or more; 0 makes the signal free. It replaces the quantity the signal sent, before pricing.",
+        "- priority: 1 runs first. A number inserts the rule there and moves the rules from there on down one; left out puts it last. The answer has the new rule and `moved` (the other rules whose priority changed).",
+        "- Conditions read quantity, providerCostUsd, customerId (a customer id of this workspace) or custom.<key> (needs valueType). They are joined by each one's joiner (AND by default).",
+        "- The same conditions as another rule of the unit are refused (409 UNIT_RULE_DUPLICATE): change that rule with clocknext_update_unit_rule instead.",
+        "- It takes effect on the next signal. Tell the user which signals it changes and what they will count as."
+      ].join("\n"),
+      inputSchema: { unitId, ...ruleFields2 },
+      annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: true }
+    },
+    async (args) => {
+      try {
+        const { unitId: id, ...rest } = args;
+        return jsonResult(await cnk.unitRules.create(id, sentOnly2(rest)));
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+  server.registerTool(
+    "clocknext_update_unit_rule",
+    {
+      title: "Clocknext: update unit rule",
+      description: [
+        "Change a unit rule. PARTIAL: only the fields sent change.",
+        "",
+        "Rules:",
+        "- `conditions`, if sent, replaces the whole list: re-send every condition you want to keep (read them with clocknext_get_unit_rule).",
+        "- priority: a number moves the rule there and the rules in between shift one place; null or left out keeps its place. The answer has the rule and `moved` (the other rules whose priority changed).",
+        "- isActive: false turns the rule off, true turns it back on. There is no delete."
+      ].join("\n"),
+      inputSchema: {
+        unitId,
+        ruleId: external_exports.string().min(1).describe("The rule's id (from clocknext_list_unit_rules)."),
+        name: ruleFields2.name.optional(),
+        description: ruleFields2.description,
+        quantity: quantity.optional(),
+        isActive: ruleFields2.isActive,
+        priority: ruleFields2.priority.describe("1 runs first. A number moves the rule there; null or left out keeps its place."),
+        conditions: ruleFields2.conditions.optional()
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: true }
+    },
+    async (args) => {
+      try {
+        const { unitId: id, ruleId, ...rest } = args;
+        const payload = sentOnly2(rest);
+        if (Object.keys(payload).length === 0) {
+          return errorResult("Nothing to update \u2014 pass the unitId, the ruleId and at least one field to change.");
+        }
+        return jsonResult(await cnk.unitRules.update(id, ruleId, payload));
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+}
+
 // src/tools/customers.ts
 var customerFields = {
   name: external_exports.string().min(1).describe("Customer / company name."),
@@ -23486,7 +23663,7 @@ function registerWriteEnv(server) {
 // src/index.ts
 async function main() {
   const cnk = makeClient();
-  const server = new McpServer({ name: "clocknext", version: "0.16.0" });
+  const server = new McpServer({ name: "clocknext", version: "0.17.0" });
   registerWhoami(server, cnk);
   registerListModels(server, cnk);
   registerSearchDocs(server);
@@ -23494,6 +23671,7 @@ async function main() {
   registerCatalogueTools(server, cnk);
   registerCompositeTools(server, cnk);
   registerCreditRuleTools(server, cnk);
+  registerUnitRuleTools(server, cnk);
   registerCustomerEntitlementTools(server, cnk);
   registerCustomerTools(server, cnk);
   registerSignalTools(server, cnk);

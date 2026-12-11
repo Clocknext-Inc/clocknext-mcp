@@ -524,6 +524,51 @@ export class ClocknextApi {
   };
 
   /**
+   * Unit rules of one unit (SE-696), by the unit's id. No DELETE: a rule is
+   * turned off with `isActive: false`. `create` / `update` answer the rule and
+   * `moved` (the other rules whose priority changed).
+   */
+  readonly unitRules = {
+    /** `GET /api/v1/units/:unitId/rules` — in priority order (1 first). */
+    list: async (unitId: string): Promise<unknown[]> => {
+      const result = await this.request<{ rules: unknown[] }>({
+        method: "GET",
+        path: `${idPath("/api/v1/units", unitId)}/rules`,
+      });
+      return result.rules ?? [];
+    },
+
+    /** `GET /api/v1/units/:unitId/rules/:ruleId`. */
+    get: async (unitId: string, ruleId: string): Promise<unknown> => {
+      const result = await this.request<{ rule: unknown }>({
+        method: "GET",
+        path: idPath(`${idPath("/api/v1/units", unitId)}/rules`, ruleId),
+      });
+      return result.rule;
+    },
+
+    /** `POST /api/v1/units/:unitId/rules`. */
+    create: async (unitId: string, input: unknown): Promise<{ rule: unknown; moved: unknown[] }> => {
+      const result = await this.request<{ rule: unknown; moved: unknown[] }>({
+        method: "POST",
+        path: `${idPath("/api/v1/units", unitId)}/rules`,
+        body: input,
+      });
+      return { rule: result.rule, moved: result.moved ?? [] };
+    },
+
+    /** `PATCH /api/v1/units/:unitId/rules/:ruleId` — partial. */
+    update: async (unitId: string, ruleId: string, input: unknown): Promise<{ rule: unknown; moved: unknown[] }> => {
+      const result = await this.request<{ rule: unknown; moved: unknown[] }>({
+        method: "PATCH",
+        path: idPath(`${idPath("/api/v1/units", unitId)}/rules`, ruleId),
+        body: input,
+      });
+      return { rule: result.rule, moved: result.moved ?? [] };
+    },
+  };
+
+  /**
    * The same five calls for every catalogue resource. `listKey` / `itemKey`
    * are the fields the server nests the result under, e.g. `{ credits: [...] }`
    * for a list and `{ credit: {...} }` for one item.
