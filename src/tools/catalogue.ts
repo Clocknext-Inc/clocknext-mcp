@@ -781,7 +781,8 @@ export function registerCatalogueTools(server: McpServer, cnk: ClocknextApi): vo
         "- ONE_TIME and RECURRING lines, `recurringCost` and the slab/volume rule are as in clocknext_create_plan.",
         "- Price: without `cost` the plan keeps its saved price, unless the lines really change (added, removed, or a billingMode/quantity/amount/rollover/term changed) — then it resets to the sum of the new ADVANCE lines at today's prices. Sending the same lines back keeps the price.",
         "- An item already on the plan may stay even if since archived; a newly added one must be active.",
-        "- Changes apply to new purchases; customers already on the plan keep their terms until they re-purchase. carryForward is deprecated and ignored.",
+        "- An edit applies to new purchases only and never reaches an existing customer. To push it to the plan's existing customers, use clocknext_preview_plan_sync, then (after the user's yes) clocknext_create_plan_sync. carryForward is deprecated and ignored.",
+        "- Refused with 409 `BILLING_CYCLE_LOCKED` when it changes `billingCycle` while the plan has running subscriptions (make a new plan instead), and with 409 `PLAN_SYNC_IN_PROGRESS` (any edit) while a NOW plan sync of the plan is running.",
       ].join("\n"),
       archive: [
         "Archive a plan (isActive→false) — the API never deletes; this is how a plan is retired.",

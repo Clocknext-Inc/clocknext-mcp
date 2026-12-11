@@ -250,6 +250,9 @@ No manual config, no env vars, nothing to build.
 | `clocknext_get_customer_plan` | A customer's current active plan (from their purchase). |
 | `clocknext_list_signals` | Read the Signal Log; filter by custom fields. Read only. |
 | `clocknext_query_signals` | Totals per group of Success signals (`groupBy` customer, model, `custom.<key>`, …) with `fields` as SUM / AVG / MIN / MAX; filter by custom fields. Read only. |
+| `clocknext_preview_plan_sync` | What a plan sync would do (customers, line changes, invoices, credit notes, packages ending). Read only. |
+| `clocknext_create_plan_sync` | Push a plan edit to the plan's existing customers, `NOW` (mid-cycle: can invoice and credit real customers) or at each customer's `NEXT_RENEWAL`. Preview first and get the user's yes. |
+| `clocknext_get_plan_sync` | Read a plan sync; poll until `status` is `DONE` or `FAILED`. Read only. |
 
 Plus catalogue CRUD (`create_plan` / `create_credit` / `create_outcome` /
 `create_unit` …), credit rules (`list_credit_rules`, `get_credit_rule`,

@@ -317,7 +317,12 @@ anything non-trivial) or Set it up using AI — for exactly one named `CREATE_PL
 explicitly authorizes only that named operation in S15. S15 performs only that approved
 creation or full-rewrite update, active, and reports the composition and due-at-purchase
 total. A later plan change requires a new S13–S15 cycle and approval.
-Details: `references/plans.md`.
+An update never reaches customers already on the plan. If S3 found running subscriptions on it
+and the user wants the edit to reach them, that is a plan sync, its own approved step after
+S15: `clocknext_preview_plan_sync` first (show it in plain words), then the sync question
+asked ALONE like a money gate (it invoices and credits real customers with NOW; recommend
+NEXT_RENEWAL), then `clocknext_create_plan_sync`, then `clocknext_get_plan_sync` until DONE or
+FAILED. Details: `references/plans.md`.
 
 ### S16 · Choose test-customer method
 Propose the exact throwaway customer identity first, for example name `Clocknext onboarding
