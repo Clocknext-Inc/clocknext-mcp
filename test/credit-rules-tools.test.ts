@@ -23,12 +23,17 @@
  *   T7 The texts tell the agent: a modelName condition takes the model id from
  *      clocknext_list_models; priority 1 runs first; conditions on update
  *      replace the whole list; a custom.<key> field needs valueType.
+ *   T8 SE-698 (2026-12-11): a Tool condition `tools.<key>` (the quantity of that
+ *      tool in the signal's usage.tools) needs no valueType; the texts say the
+ *      tool must have a price on an active model, and a signal that didn't send
+ *      it never matches. The onboarding skill's credit page says the same.
  *
  * Needs no server: it registers the tools on a stand-in server, stubs
  * `fetch`, and reads back the requests the tools send.
  *
  *   npx tsx test/credit-rules-tools.test.ts
  */
+import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { ClocknextApi } from "../src/api";
 import { registerCreditRuleTools } from "../src/tools/credit-rules";
@@ -173,6 +178,19 @@ async function main(): Promise<void> {
   check("custom.<key> needs valueType", /custom\.<key>/.test(createText) && /valueType/.test(createText), "");
   const updateText = tool("clocknext_update_credit_rule").config.description ?? "";
   check("update says conditions replace the whole list", /replace/i.test(updateText) && /conditions/.test(updateText), updateText);
+
+  console.log("T8 Tool condition (SE-698)");
+  check("create accepts tools.web_search without valueType", parses("clocknext_create_credit_rule", { ...baseCreate, conditions: [{ fieldPath: "tools.web_search", operator: "GT", value: "0" }] }));
+  check("the texts name tools.<key> and usage.tools", /tools\.<key>/.test(createText) && /usage\.tools/.test(createText), "");
+  check("the texts say the tool needs a price on an active model", /price/i.test(createText) && /active model/i.test(createText), "");
+  check("the texts say a tool not sent never matches", /never matches/i.test(createText), "");
+  const skill = readFileSync(new URL("../skills/clocknext-onboarding/references/credit.md", import.meta.url), "utf8");
+  check("the skill's credit page names tools.<key>", /tools\.<key>/.test(skill) && /never matches/i.test(skill), "");
+
+  console.log("SE-698 private credit");
+  check("the texts say customerId is refused on a private credit", /private credit/i.test(createText) && /customerId/.test(createText), "");
+  const privSkill = readFileSync(new URL("../skills/clocknext-onboarding/references/credit.md", import.meta.url), "utf8");
+  check("the skill's credit page says a private credit's rule can't have a customerId condition", /private credit/i.test(privSkill) && /customerId/.test(privSkill) && /can't|cannot/i.test(privSkill), "");
 
   console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILED`);
   process.exit(failures === 0 ? 0 : 1);

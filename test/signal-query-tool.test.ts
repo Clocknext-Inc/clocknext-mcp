@@ -32,7 +32,7 @@
  *      POSTs stay not retried (POST /api/v1/models: 503 → 1 attempt, an error).
  *   Q9 As the route: filters.type takes any case ("credit" parses and is sent
  *      as "CREDIT"); an empty "custom.<key>" value is dropped before sending.
- *   Q10 The version is 0.16.0 (SE-694 release bump, 2026-12-11; was 0.15.0) in package.json, server.json (both), src/index.ts
+ *   Q10 The version is 0.18.0 (SE-698 release bump, 2026-12-11; was 0.17.0) in package.json, server.json (both), src/index.ts
  *      and .claude-plugin/plugin.json.
  *
  * SE-692 (decided 2026-12-10):
@@ -322,16 +322,16 @@ async function main(): Promise<void> {
   const skillText = readFileSync("skills/clocknext-onboarding/references/code-metering.md", "utf8");
   check("the skill names a time term", skillText.includes("time.day"), "");
 
-  console.log("Q10 version 0.16.0");
+  console.log("Q10 version 0.18.0");
   const pkg = JSON.parse(readFileSync("package.json", "utf8"));
   const serverJson = JSON.parse(readFileSync("server.json", "utf8"));
   const plugin = JSON.parse(readFileSync(".claude-plugin/plugin.json", "utf8"));
   const index = readFileSync("src/index.ts", "utf8");
-  check("package.json", pkg.version === "0.16.0", pkg.version);
-  check("server.json version", serverJson.version === "0.16.0", serverJson.version);
-  check("server.json package version", (serverJson.packages ?? []).every((p: { version?: string }) => p.version === "0.16.0") && (serverJson.packages ?? []).length > 0, JSON.stringify(serverJson.packages));
-  check(".claude-plugin/plugin.json", plugin.version === "0.16.0", plugin.version);
-  check("src/index.ts McpServer version", /version: "0\.16\.0"/.test(index), "");
+  check("package.json", pkg.version === "0.18.0", pkg.version);
+  check("server.json version", serverJson.version === "0.18.0", serverJson.version);
+  check("server.json package version", (serverJson.packages ?? []).every((p: { version?: string }) => p.version === "0.18.0") && (serverJson.packages ?? []).length > 0, JSON.stringify(serverJson.packages));
+  check(".claude-plugin/plugin.json", plugin.version === "0.18.0", plugin.version);
+  check("src/index.ts McpServer version", /version: "0\.18\.0"/.test(index), "");
 
   console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILED`);
   process.exit(failures === 0 ? 0 : 1);
