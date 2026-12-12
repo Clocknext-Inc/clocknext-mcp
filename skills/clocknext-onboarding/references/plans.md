@@ -101,7 +101,10 @@ customers already on the plan.
 
 1. **Preview first** — `clocknext_preview_plan_sync` (`planId`, `timing`, the close switches).
    Read only. Tell the user, in plain words: how many customers are synced (`customerCount`),
-   who is skipped and why (`skipped`: original lifecycle or a plan change in progress), each
+   who is skipped and why (`skipped`: original lifecycle, another billing cycle than the plan
+   (`BILLING_CYCLE_DIFFERS`), or a plan change in progress), who is on hold (`onHold`, NOW
+   only: a customer whose renewal invoice is unpaid is not changed now and gets the plan at
+   their next renewal, when that invoice is settled; still in `customerCount`), each
    line change (`changes`), the invoices and credit notes a NOW sync would make (`invoices`,
    `creditNotes`; the credit note total is always 0 in the preview and metered usage invoices
    add 0: those amounts are known only when it runs), the packages that end
@@ -113,7 +116,10 @@ customers already on the plan.
    `idempotencyKey` so a retry is safe (a repeated key answers the first sync with
    `replayed: true`).
 4. **Poll** — a NOW sync runs in the background: read it with `clocknext_get_plan_sync` until
-   `status` is `DONE` or `FAILED` (`failureReason`).
+   `status` is `DONE` or `FAILED` (`failureReason`). A `DONE` NOW sync can still have customers
+   on hold (`onHoldCount` above 0, equal to `pendingCount`): every other customer is synced, and
+   each held one gets the plan at their next renewal. Tell the user "Synced N customers. M on
+   hold get the changes at their next renewal." (N = `customerCount` − `pendingCount`).
 
 **Now vs Next renewal** (`timing`, never mixed):
 
@@ -128,10 +134,12 @@ customers already on the plan.
   `closeArrearInvoices`. true closes that kind of sync invoice automatically (applied as paid,
   no money collected); left out = the invoice stays open and is paid the usual way.
 
-**Two plan edit refusals:** `clocknext_update_plan` is refused with 409 `BILLING_CYCLE_LOCKED`
-when it changes the billing cycle of a plan with running subscriptions (make a new plan
-instead), and with 409 `PLAN_SYNC_IN_PROGRESS` while a NOW sync of the plan runs (wait for it
-to finish). `clocknext_create_plan_sync` gives the same 409 `PLAN_SYNC_IN_PROGRESS` while an
+**Two plan edit refusals:** changing the billing cycle of a plan with running subscriptions
+is deprecated: until 2027-03-15 `clocknext_update_plan` still does it (the existing customers
+keep their own cycle, and a sync skips them with `BILLING_CYCLE_DIFFERS`), and from
+2027-03-15 it is refused with 409 `BILLING_CYCLE_LOCKED`. Never do it: make a new plan with
+the new billing cycle instead. `clocknext_update_plan` is refused with 409
+`PLAN_SYNC_IN_PROGRESS` while a NOW sync of the plan runs (wait for it to finish). `clocknext_create_plan_sync` gives the same 409 `PLAN_SYNC_IN_PROGRESS` while an
 earlier NOW sync of the plan is still running.
 
 ## Due-at-purchase cost (verified) — only ADVANCE components count

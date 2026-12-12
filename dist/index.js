@@ -22429,7 +22429,8 @@ function registerCatalogueTools(server, cnk) {
         "- Price: without `cost` the plan keeps its saved price, unless the lines really change (added, removed, or a billingMode/quantity/amount/rollover/term changed) \u2014 then it resets to the sum of the new ADVANCE lines at today's prices. Sending the same lines back keeps the price.",
         "- An item already on the plan may stay even if since archived; a newly added one must be active.",
         "- An edit applies to new purchases only and never reaches an existing customer. To push it to the plan's existing customers, use clocknext_preview_plan_sync, then (after the user's yes) clocknext_create_plan_sync. carryForward is deprecated and ignored.",
-        "- Refused with 409 `BILLING_CYCLE_LOCKED` when it changes `billingCycle` while the plan has running subscriptions (make a new plan instead), and with 409 `PLAN_SYNC_IN_PROGRESS` (any edit) while a NOW plan sync of the plan is running."
+        "- Changing `billingCycle` while the plan has running subscriptions is deprecated (2026-12-12): until 2027-03-15 it still succeeds, and the plan's existing customers keep their own cycle (a plan sync skips them with BILLING_CYCLE_DIFFERS); from 2027-03-15 it is refused with 409 `BILLING_CYCLE_LOCKED`. Do not do it: make a new plan with the new billing cycle instead.",
+        "- Refused with 409 `PLAN_SYNC_IN_PROGRESS` (any edit) while a NOW plan sync of the plan is running."
       ].join("\n"),
       archive: [
         "Archive a plan (isActive\u2192false) \u2014 the API never deletes; this is how a plan is retired.",
@@ -23354,7 +23355,8 @@ function registerListModels(server, cnk) {
 var MEANING = [
   "Editing a plan (clocknext_update_plan) never changes an existing customer. A plan sync pushes the plan AS IT IS NOW to the existing customers of that plan.",
   "- `timing` NOW applies every change of the edit now, mid-cycle: it can raise invoices (prorated adds and increases, One-time lines, the usage so far of removed metered lines) and credit notes (the unused part of removed or lowered advance lines) for real customers, and end packages that no longer fit. NEXT_RENEWAL applies every change at each customer's next renewal: no extra invoice, no credit note, no proration. Never mixed, with one exception: `useWalletForArrear` on/off always waits for the next renewal, even with NOW (the preview lists it in `waitsForRenewal`).",
-  "- Only running subscriptions of the plan are synced. Subscriptions on the original lifecycle (ORIGINAL_LIFECYCLE) or with a plan change in progress (PLAN_CHANGE_IN_PROGRESS) are skipped and listed in `skipped`. A slab or volume unit paid in advance on an old plan keeps its line (`skippedLines`).",
+  "- Only running subscriptions of the plan are synced. Subscriptions on the original lifecycle (ORIGINAL_LIFECYCLE), on another billing cycle than the plan (BILLING_CYCLE_DIFFERS: the plan's cycle changed after they bought it) or with a plan change in progress (PLAN_CHANGE_IN_PROGRESS) are skipped and listed in `skipped`. A slab or volume unit paid in advance on an old plan keeps its line (`skippedLines`).",
+  "- A NOW sync does not change a customer whose subscription is on hold (an unpaid renewal invoice) and does not wait for them: they get the plan at their next renewal, when their unpaid renewal invoice is settled. They are still counted in `customerCount`.",
   "- A customer's own recurring grant change is overwritten: the plan's value wins."
 ];
 var timing = external_exports.enum(["NOW", "NEXT_RENEWAL"]).describe("NOW = apply the edit now, mid-cycle (can invoice and credit real customers). NEXT_RENEWAL = apply it at each customer's next renewal (safer: no extra invoice, no credit note).");
@@ -23386,7 +23388,7 @@ function registerPlanSyncs(server, cnk) {
         "",
         ...MEANING,
         "",
-        "Returns `{ preview }`: `customerCount` (the customers that would be synced), `skipped` (customerId + reason), `changes` (each line change: entitlementType, entitlementId or null for a plan-level change, name, change, from, to), `invoices` and `creditNotes` (`count` and `subtotalUsd`, all customers together), `packagesEnding`, `skippedLines` and `waitsForRenewal`.",
+        "Returns `{ preview }`: `customerCount` (the customers that would be synced), `skipped` (customerId + reason), `onHold` (NOW only, customerId: the customers on hold, changed at their next renewal; empty for NEXT_RENEWAL), `changes` (each line change: entitlementType, entitlementId or null for a plan-level change, name, change, from, to), `invoices` and `creditNotes` (`count` and `subtotalUsd`, all customers together), `packagesEnding`, `skippedLines` and `waitsForRenewal`.",
         "- The credit note total is always 0 in the preview (`creditNotes` `subtotalUsd`), and arrear usage invoices add 0 to `invoices.subtotalUsd`: those amounts are known only when the sync runs.",
         "- Show the preview to the user in plain words before clocknext_create_plan_sync.",
         "- 404 PLAN_NOT_FOUND: no such plan."
@@ -23439,8 +23441,9 @@ function registerPlanSyncs(server, cnk) {
     {
       title: "Clocknext: get plan sync",
       description: [
-        "Read one plan sync by id. Returns `{ planSync }`: id, planId, timing, closeInvoices, status (IN_PROGRESS, DONE or FAILED), customerCount, pendingCount (subscriptions still waiting), failureReason, createdAt and finishedAt.",
+        "Read one plan sync by id. Returns `{ planSync }`: id, planId, timing, closeInvoices, status (IN_PROGRESS, DONE or FAILED), customerCount, pendingCount (subscriptions still waiting), onHoldCount (NOW: the customers on hold, left for their next renewal; 0 for NEXT_RENEWAL), failureReason, createdAt and finishedAt.",
         "- A NOW sync runs in the background: call this again until `status` is DONE or FAILED.",
+        '- A NOW sync can be DONE with customers on hold still waiting (`onHoldCount` above 0, equal to `pendingCount`): every other customer is synced. Tell the user "Synced N customers. M on hold get the changes at their next renewal.", with N = customerCount - pendingCount.',
         "- 404 PLAN_SYNC_NOT_FOUND: no such plan sync."
       ].join("\n"),
       inputSchema: { planSyncId: external_exports.string().min(1).describe("The plan sync id (`planSync.id` from clocknext_create_plan_sync).") },

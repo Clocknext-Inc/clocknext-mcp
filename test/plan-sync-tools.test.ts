@@ -28,6 +28,10 @@
  *      text says "dashboard". clocknext_update_plan says an edit does not reach existing customers (names the plan
  *      sync tools) and names BILLING_CYCLE_LOCKED and PLAN_SYNC_IN_PROGRESS.
  *   P8 The skill's plans.md has the plan sync section and names the 3 tools; SKILL.md names them.
+ *   P9 (2026-12-12) The preview text names `onHold` (customers on hold, changed at their next renewal) and the skip
+ *      reason BILLING_CYCLE_DIFFERS; the get text names `onHoldCount` and says a DONE sync can still have customers on
+ *      hold; create says a NOW sync leaves them for their next renewal; clocknext_update_plan gives the Sunset date
+ *      2027-03-15 of BILLING_CYCLE_LOCKED; plans.md explains all of it.
  *
  * Needs no server: it registers the tools on a stand-in server, stubs `fetch`, and reads back the requests.
  *
@@ -231,6 +235,18 @@ async function main(): Promise<void> {
   }
   check("plans.md names BILLING_CYCLE_LOCKED", plans.includes("BILLING_CYCLE_LOCKED"));
   check("no skill text says dashboard", !/dashboard/i.test(plans) && !/dashboard/i.test(skill));
+
+  // P9 (2026-12-12): customers on hold, BILLING_CYCLE_DIFFERS, and BILLING_CYCLE_LOCKED as a dated deprecation.
+  console.log("P9 on hold, BILLING_CYCLE_DIFFERS, the billing cycle lock dates");
+  const previewText = allText(PREVIEW);
+  check("preview names onHold and the next renewal", previewText.includes("onHold") && /next renewal/i.test(previewText), previewText);
+  check("preview names BILLING_CYCLE_DIFFERS", previewText.includes("BILLING_CYCLE_DIFFERS"), previewText);
+  const getText = allText(GET);
+  check("get names onHoldCount and says DONE can still have customers on hold", getText.includes("onHoldCount") && /DONE[^.]*on hold/.test(getText), getText);
+  check("create says a NOW sync leaves customers on hold for their next renewal", /on hold[^.]*next renewal/i.test(allText(CREATE)), allText(CREATE));
+  check("update_plan gives the Sunset date 2027-03-15 of BILLING_CYCLE_LOCKED", update.includes("2027-03-15"), update);
+  check("plans.md explains customers on hold (onHold, onHoldCount)", plans.includes("onHold") && plans.includes("onHoldCount"));
+  check("plans.md names BILLING_CYCLE_DIFFERS and the date 2027-03-15", plans.includes("BILLING_CYCLE_DIFFERS") && plans.includes("2027-03-15"));
 
   console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILED`);
   process.exit(failures === 0 ? 0 : 1);

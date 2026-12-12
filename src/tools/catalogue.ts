@@ -782,7 +782,8 @@ export function registerCatalogueTools(server: McpServer, cnk: ClocknextApi): vo
         "- Price: without `cost` the plan keeps its saved price, unless the lines really change (added, removed, or a billingMode/quantity/amount/rollover/term changed) — then it resets to the sum of the new ADVANCE lines at today's prices. Sending the same lines back keeps the price.",
         "- An item already on the plan may stay even if since archived; a newly added one must be active.",
         "- An edit applies to new purchases only and never reaches an existing customer. To push it to the plan's existing customers, use clocknext_preview_plan_sync, then (after the user's yes) clocknext_create_plan_sync. carryForward is deprecated and ignored.",
-        "- Refused with 409 `BILLING_CYCLE_LOCKED` when it changes `billingCycle` while the plan has running subscriptions (make a new plan instead), and with 409 `PLAN_SYNC_IN_PROGRESS` (any edit) while a NOW plan sync of the plan is running.",
+        "- Changing `billingCycle` while the plan has running subscriptions is deprecated (2026-12-12): until 2027-03-15 it still succeeds, and the plan's existing customers keep their own cycle (a plan sync skips them with BILLING_CYCLE_DIFFERS); from 2027-03-15 it is refused with 409 `BILLING_CYCLE_LOCKED`. Do not do it: make a new plan with the new billing cycle instead.",
+        "- Refused with 409 `PLAN_SYNC_IN_PROGRESS` (any edit) while a NOW plan sync of the plan is running.",
       ].join("\n"),
       archive: [
         "Archive a plan (isActive→false) — the API never deletes; this is how a plan is retired.",
