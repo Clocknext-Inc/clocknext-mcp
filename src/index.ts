@@ -10,6 +10,7 @@ import { registerCustomerEntitlementTools } from "./tools/customer-entitlements"
 import { registerCustomerTools } from "./tools/customers";
 import { registerGetDoc } from "./tools/get-doc";
 import { registerListModels } from "./tools/list-models";
+import { registerPlanSyncs } from "./tools/plan-syncs";
 import { registerSearchDocs } from "./tools/search-docs";
 import { registerSignalTools } from "./tools/signals";
 import { registerWhoami } from "./tools/whoami";
@@ -38,6 +39,7 @@ async function main(): Promise<void> {
   registerUnitRuleTools(server, cnk); // list/get/create/update a unit's rules (no delete on the public API)
   registerCustomerEntitlementTools(server, cnk); // give a private credit/outcome/unit/composite to one customer, and remove it
   registerCustomerTools(server, cnk); // customers, purchases, bulk import
+  registerPlanSyncs(server, cnk); // preview / start / read a plan sync (push a plan edit to its existing customers)
   registerSignalTools(server, cnk); // list the Signal Log and query groups of it (SE-561); never sends a signal
   registerAddModel(server, cnk); // enable a model (autopriced); reads price back to warn on $0
   registerWriteEnv(server); // writes the cnk_ key into a project .env server-side — key never enters context

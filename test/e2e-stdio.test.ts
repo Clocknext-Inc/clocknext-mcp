@@ -24,6 +24,9 @@
  *   E9  Signals (SE-561): list_signals and query_signals answer (the edge
  *       serves both routes): set CN_TEST_EDGE=1 for it; without it the two
  *       tools are listed but not called.
+ *   E10 Plan sync: preview, a NEXT_RENEWAL sync of the test plan (nothing is
+ *       billed now) with an idempotencyKey, the repeat answers replayed: true,
+ *       get reads it back, a wrong id is a 404.
  *
  * Creates rows prefixed `mcp-e2e-<run>` and raises a real invoice (the
  * purchase): run it against a throwaway workspace on a local server only.
@@ -75,6 +78,9 @@ const EXPECTED_TOOLS = [
   "clocknext_bulk_import_customers",
   "clocknext_list_signals",
   "clocknext_query_signals",
+  "clocknext_preview_plan_sync",
+  "clocknext_create_plan_sync",
+  "clocknext_get_plan_sync",
   "clocknext_list_unit_rules",
   "clocknext_get_unit_rule",
   "clocknext_create_unit_rule",
@@ -356,6 +362,20 @@ async function main(): Promise<void> {
     ],
   });
   check("bulk_import_customers → a result per row", r.ok && JSON.stringify(r.data).includes(`${run}-b2@e2e.example.com`), r.text);
+
+  console.log("=== E10 · plan sync ===");
+  r = await call(client, "clocknext_preview_plan_sync", { planId, timing: "NEXT_RENEWAL" });
+  check("preview_plan_sync → { preview }", r.ok && typeof r.data.preview?.customerCount === "number", r.text);
+  const syncArgs = { planId, timing: "NEXT_RENEWAL", idempotencyKey: `${P}-sync` };
+  r = await call(client, "clocknext_create_plan_sync", syncArgs);
+  const planSyncId = r.data.planSync?.id as string;
+  check("create_plan_sync → { planSync, replayed: false }", r.ok && typeof planSyncId === "string" && r.data.replayed === false, r.text);
+  r = await call(client, "clocknext_create_plan_sync", syncArgs);
+  check("create_plan_sync with the same key → replayed: true, same id", r.ok && r.data.replayed === true && r.data.planSync?.id === planSyncId, r.text);
+  r = await call(client, "clocknext_get_plan_sync", { planSyncId });
+  check("get_plan_sync → { planSync }", r.ok && r.data.planSync?.id === planSyncId, r.text);
+  r = await call(client, "clocknext_get_plan_sync", { planSyncId: "missing" });
+  check("get_plan_sync with a wrong id → NotFoundError (404)", !r.ok && /NotFoundError \(404\)/.test(r.text), r.text);
 
   console.log("=== E9 · signals ===");
   if (process.env.CN_TEST_EDGE === "1") {
