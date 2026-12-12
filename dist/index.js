@@ -23443,7 +23443,7 @@ function registerPlanSyncs(server, cnk) {
       description: [
         "Read one plan sync by id. Returns `{ planSync }`: id, planId, timing, closeInvoices, status (IN_PROGRESS, DONE or FAILED), customerCount, pendingCount (subscriptions still waiting), onHoldCount (NOW: the customers on hold, left for their next renewal; 0 for NEXT_RENEWAL), failureReason, createdAt and finishedAt.",
         "- A NOW sync runs in the background: call this again until `status` is DONE or FAILED.",
-        '- A NOW sync can be DONE with customers on hold still waiting (`onHoldCount` above 0, equal to `pendingCount`): every other customer is synced. Tell the user "Synced N customers. M on hold get the changes at their next renewal.", with N = customerCount - pendingCount.',
+        '- A NOW sync can be DONE with customers on hold still waiting (`onHoldCount` above 0; one whose hold ran out is cancelled and leaves it): every other customer is synced. Tell the user "Synced N customers. M on hold get the changes at their next renewal.", with N = customerCount - pendingCount.',
         "- 404 PLAN_SYNC_NOT_FOUND: no such plan sync."
       ].join("\n"),
       inputSchema: { planSyncId: external_exports.string().min(1).describe("The plan sync id (`planSync.id` from clocknext_create_plan_sync).") },

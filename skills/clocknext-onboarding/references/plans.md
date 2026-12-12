@@ -117,7 +117,7 @@ customers already on the plan.
    `replayed: true`).
 4. **Poll** — a NOW sync runs in the background: read it with `clocknext_get_plan_sync` until
    `status` is `DONE` or `FAILED` (`failureReason`). A `DONE` NOW sync can still have customers
-   on hold (`onHoldCount` above 0, equal to `pendingCount`): every other customer is synced, and
+   on hold (`onHoldCount` above 0; one whose hold runs out is cancelled and leaves it): every other customer is synced, and
    each held one gets the plan at their next renewal. Tell the user "Synced N customers. M on
    hold get the changes at their next renewal." (N = `customerCount` − `pendingCount`).
 
