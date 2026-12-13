@@ -3,8 +3,9 @@
  *
  * Written BEFORE the code. If a check fails, the code is wrong.
  *
- * A unit rule counts a matching unit signal as a fixed number of units
- * (`quantity`, a whole number, 0 or more) instead of the quantity it sent.
+ * A unit rule charges the units of a matching unit signal at its own price
+ * (`pricePerUnit`, USD, 0 to 1,000,000) instead of the unit's price; the
+ * quantity is not changed (changed 2026-12-13: it replaced `quantity`).
  * The Public API v1 has 4 unit rule routes, by the unit's id:
  *   GET   /api/v1/units/:unitId/rules           → { rules }
  *   GET   /api/v1/units/:unitId/rules/:ruleId   → { rule }
@@ -18,14 +19,15 @@
  *   U3 create POSTs the rule; unitId goes in the path, never in the body. It
  *      returns the rule and `moved`.
  *   U4 update PATCHes only the fields sent; `priority: null` is sent as null.
- *   U5 The schema refuses what the API refuses: a quantity of 2.5 or -1, no
- *      quantity on create, priority 0, an unknown operator, no conditions.
- *      It accepts quantity 0.
+ *   U5 The schema refuses what the API refuses: a price of -1 or 1,000,001,
+ *      no price on create, priority 0, an unknown operator, no conditions.
+ *      It accepts a price of 0 and decimals (0.0025). It has no `quantity`.
  *   U6 A refusal is an error result with the status and the API's message.
  *   U7 The texts tell the agent: the fields a condition reads (quantity,
- *      providerCostUsd, customerId, custom.<key> with valueType); priority 1
- *      runs first; quantity 0 makes the signal free; conditions on update
- *      replace the whole list.
+ *      customerId, custom.<key> with valueType; never providerCostUsd);
+ *      priority 1 runs first; a price of 0 makes the signal free; the price
+ *      replaces the unit's price and the quantity is not changed; conditions on
+ *      update replace the whole list.
  *
  * Needs no server: it registers the tools on a stand-in server, stubs
  * `fetch`, and reads back the requests the tools send.
@@ -104,11 +106,11 @@ const parses = (name: string, args: Record<string, unknown>) =>
 
 const text = (r: Awaited<ReturnType<typeof call>>) => ("result" in r && r.result ? r.result.content[0]?.text ?? "" : "");
 
-const rule = { id: "urule_1", unitId: "un_1", name: "Cap", quantity: 100, priority: 1, conditions: [] };
+const rule = { id: "urule_1", unitId: "un_1", name: "Bulk", pricePerUnit: 0.25, priority: 1, conditions: [] };
 const baseCreate = {
   unitId: "un_1",
-  name: "Cap",
-  quantity: 100,
+  name: "Bulk",
+  pricePerUnit: 0.25,
   conditions: [{ fieldPath: "quantity", operator: "GT", value: "100" }],
 };
 
@@ -138,28 +140,31 @@ async function main(): Promise<void> {
   check("create body has no unitId", !("unitId" in createBody), JSON.stringify(createBody));
   check(
     "create body is the rule as sent",
-    JSON.stringify(createBody) === JSON.stringify({ name: "Cap", quantity: 100, priority: 1, conditions: baseCreate.conditions }),
+    JSON.stringify(createBody) === JSON.stringify({ name: "Bulk", pricePerUnit: 0.25, priority: 1, conditions: baseCreate.conditions }),
     JSON.stringify(createBody),
   );
   check("create returns the rule and moved", text(created).includes('"urule_1"') && text(created).includes('"moved"') && text(created).includes('"urule_0"'), text(created));
 
   console.log("U4 update");
   reply = success({ updated: true, rule, moved: [] });
-  const updated = await call("clocknext_update_unit_rule", { unitId: "un_1", ruleId: "urule_1", quantity: 150, priority: null });
+  const updated = await call("clocknext_update_unit_rule", { unitId: "un_1", ruleId: "urule_1", pricePerUnit: 0.2, priority: null });
   const updateBody = (updated.request?.body ?? {}) as Record<string, unknown>;
   check("update sends PATCH /api/v1/units/un_1/rules/urule_1", updated.request?.method === "PATCH" && updated.request.url === `${BASE}/api/v1/units/un_1/rules/urule_1`, JSON.stringify(updated.request));
-  check("update body is only the fields sent, null priority kept", JSON.stringify(updateBody) === JSON.stringify({ quantity: 150, priority: null }), JSON.stringify(updateBody));
+  check("update body is only the fields sent, null priority kept", JSON.stringify(updateBody) === JSON.stringify({ pricePerUnit: 0.2, priority: null }), JSON.stringify(updateBody));
 
   console.log("U5 schema");
-  check("create accepts quantity 0", parses("clocknext_create_unit_rule", { ...baseCreate, quantity: 0 }));
-  check("create refuses quantity 2.5", !parses("clocknext_create_unit_rule", { ...baseCreate, quantity: 2.5 }));
-  check("create refuses quantity -1", !parses("clocknext_create_unit_rule", { ...baseCreate, quantity: -1 }));
-  const { quantity: _q, ...noQuantity } = baseCreate;
-  check("create refuses no quantity", !parses("clocknext_create_unit_rule", noQuantity));
+  check("create accepts price 0", parses("clocknext_create_unit_rule", { ...baseCreate, pricePerUnit: 0 }));
+  check("create accepts price 0.0025", parses("clocknext_create_unit_rule", { ...baseCreate, pricePerUnit: 0.0025 }));
+  check("create refuses price -1", !parses("clocknext_create_unit_rule", { ...baseCreate, pricePerUnit: -1 }));
+  check("create refuses price 1,000,001", !parses("clocknext_create_unit_rule", { ...baseCreate, pricePerUnit: 1_000_001 }));
+  const { pricePerUnit: _p, ...noPrice } = baseCreate;
+  check("create refuses no price", !parses("clocknext_create_unit_rule", noPrice));
+  check("create has no quantity field", !("quantity" in (tool("clocknext_create_unit_rule").config.inputSchema ?? {})));
+  check("update has no quantity field", !("quantity" in (tool("clocknext_update_unit_rule").config.inputSchema ?? {})));
   check("create refuses priority 0", !parses("clocknext_create_unit_rule", { ...baseCreate, priority: 0 }));
   check("create refuses operator LIKE", !parses("clocknext_create_unit_rule", { ...baseCreate, conditions: [{ fieldPath: "quantity", operator: "LIKE", value: "x" }] }));
   check("create refuses no conditions", !parses("clocknext_create_unit_rule", { ...baseCreate, conditions: [] }));
-  check("update refuses quantity 2.5", !parses("clocknext_update_unit_rule", { unitId: "un_1", ruleId: "urule_1", quantity: 2.5 }));
+  check("update refuses price -1", !parses("clocknext_update_unit_rule", { unitId: "un_1", ruleId: "urule_1", pricePerUnit: -1 }));
 
   console.log("U6 refusal");
   reply = refused(409, "UNIT_RULE_DUPLICATE", "This unit already has a rule for Quantity > 100.");
@@ -173,16 +178,19 @@ async function main(): Promise<void> {
     ...Object.values(tool("clocknext_create_unit_rule").config.inputSchema ?? {}).map((s) => String((s as z.ZodTypeAny).description ?? "")),
     JSON.stringify(tool("clocknext_create_unit_rule").config.inputSchema?.conditions ?? {}),
   ].join("\n");
-  check("names the condition fields", ["quantity", "providerCostUsd", "customerId", "custom.<key>"].every((f) => createText.includes(f)), "");
+  check("names the condition fields", ["quantity", "customerId", "custom.<key>"].every((f) => createText.includes(f)), "");
+  check("never offers providerCostUsd", !createText.includes("providerCostUsd"), "");
+  check("says the price replaces the unit's price and the quantity is not changed", /instead of the unit's price/i.test(createText) && /quantity is not changed/i.test(createText), "");
   check("custom.<key> needs valueType", /valueType/.test(createText), "");
   check("priority 1 runs first", /1 runs first/i.test(createText), "");
-  check("quantity 0 makes the signal free", /0[^.]*free/i.test(createText), "");
+  check("a price of 0 makes the signal free", /0[^.]*free/i.test(createText), "");
   const updateText = tool("clocknext_update_unit_rule").config.description ?? "";
   check("update says conditions replace the whole list", /replace/i.test(updateText) && /conditions/.test(updateText), updateText);
   console.log("SE-698 private unit");
   check("the texts say customerId is refused on a private unit", /private unit/i.test(createText) && /customerId/.test(createText), "");
   const privSkill = readFileSync(new URL("../skills/clocknext-onboarding/references/unit.md", import.meta.url), "utf8");
   check("the skill's unit page says a private unit's rule can't have a customerId condition", /private unit/i.test(privSkill) && /customerId/.test(privSkill) && /can't|cannot/i.test(privSkill), "");
+  check("the skill's unit page says a rule sets a price per unit, and never names providerCostUsd as a rule field", /pricePerUnit/.test(privSkill) && !/providerCostUsd`, `customerId/.test(privSkill), "");
 
   console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILED`);
   process.exit(failures === 0 ? 0 : 1);
