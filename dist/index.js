@@ -1203,11 +1203,11 @@ var require_util = __commonJS({
       return jsPropertySyntax ? (0, codegen_1.getProperty)(dataProp).toString() : "/" + escapeJsonPointer(dataProp);
     }
     exports.getErrorPath = getErrorPath;
-    function checkStrictMode(it, msg, mode = it.opts.strictSchema) {
-      if (!mode)
+    function checkStrictMode(it, msg, mode2 = it.opts.strictSchema) {
+      if (!mode2)
         return;
       msg = `strict mode: ${msg}`;
-      if (mode === true)
+      if (mode2 === true)
         throw new Error(msg);
       it.self.logger.warn(msg);
     }
@@ -6891,8 +6891,8 @@ var require_dist = __commonJS({
         (0, limit_1.default)(ajv);
       return ajv;
     };
-    formatsPlugin.get = (name, mode = "full") => {
-      const formats = mode === "fast" ? formats_1.fastFormats : formats_1.fullFormats;
+    formatsPlugin.get = (name, mode2 = "full") => {
+      const formats = mode2 === "fast" ? formats_1.fastFormats : formats_1.fullFormats;
       const f = formats[name];
       if (!f)
         throw new Error(`Unknown format "${name}"`);
@@ -19682,8 +19682,8 @@ var ExperimentalServerTasks = class {
    */
   elicitInputStream(params, options) {
     const clientCapabilities = this._server.getClientCapabilities();
-    const mode = params.mode ?? "form";
-    switch (mode) {
+    const mode2 = params.mode ?? "form";
+    switch (mode2) {
       case "url": {
         if (!clientCapabilities?.elicitation?.url) {
           throw new Error("Client does not support url elicitation.");
@@ -19697,7 +19697,7 @@ var ExperimentalServerTasks = class {
         break;
       }
     }
-    const normalizedParams = mode === "form" && params.mode === void 0 ? { ...params, mode: "form" } : params;
+    const normalizedParams = mode2 === "form" && params.mode === void 0 ? { ...params, mode: "form" } : params;
     return this.requestStream({
       method: "elicitation/create",
       params: normalizedParams
@@ -20071,8 +20071,8 @@ var Server = class extends Protocol {
    * @returns The result of the elicitation request.
    */
   async elicitInput(params, options) {
-    const mode = params.mode ?? "form";
-    switch (mode) {
+    const mode2 = params.mode ?? "form";
+    switch (mode2) {
       case "url": {
         if (!this._clientCapabilities?.elicitation?.url) {
           throw new Error("Client does not support url elicitation.");
@@ -22946,16 +22946,35 @@ var condition2 = external_exports.object({
 var pricePerUnit = external_exports.number().min(0).max(1e6).describe(
   "USD per unit a matching signal sent, instead of the unit's price: 0 to 1,000,000, decimals allowed. 0 makes the signal free. The quantity is not changed."
 );
+var mode = external_exports.enum(["PRICE", "MARGIN"]).describe(
+  "What the rule charges. PRICE (the default): pricePerUnit. MARGIN: the unit's provider cost per unit (basePrice) \xD7 (1 + marginPercent / 100); the unit needs a basePrice above 0."
+);
+var marginPercent = external_exports.number().min(-100).max(1e9).describe(
+  "MARGIN rule only: the margin in percent on the unit's provider cost per unit (basePrice), -100 to 1,000,000,000. 25 charges each unit basePrice \xD7 1.25."
+);
 var ruleFields2 = {
   name: external_exports.string().min(1).max(120).describe("Rule name, 1\u2013120 characters."),
   description: external_exports.string().max(500).nullable().optional().describe("Up to 500 characters; null clears it."),
-  pricePerUnit,
+  mode: mode.optional(),
+  pricePerUnit: pricePerUnit.optional().describe(`PRICE rule only (needed for it). ${pricePerUnit.description}`),
+  marginPercent: marginPercent.optional(),
   isActive: external_exports.boolean().optional().describe("Default true. false turns the rule off without deleting it."),
   priority: external_exports.number().int().min(1).nullable().optional().describe(
     "1 runs first. A number puts the rule there and the rules from there on move down one (they come back in `moved`). Left out, null or past the end: last."
   ),
   conditions: external_exports.array(condition2).min(1).describe("At least one. The same conditions as another rule of the unit are refused (409).")
 };
+function ruleValueError(args) {
+  const margin = args.mode === "MARGIN";
+  if (args.pricePerUnit !== void 0 && args.marginPercent !== void 0) {
+    return "A rule charges a price per unit or a margin, not both: send pricePerUnit (mode PRICE) or marginPercent (mode MARGIN).";
+  }
+  if (margin && args.marginPercent === void 0) return "A MARGIN rule needs marginPercent (-100 to 1,000,000,000).";
+  if (!margin && args.pricePerUnit === void 0) {
+    return "A PRICE rule needs pricePerUnit (USD, 0 to 1,000,000). For a margin on the unit's provider cost, send mode MARGIN with marginPercent.";
+  }
+  return null;
+}
 function sentOnly2(args) {
   return Object.fromEntries(Object.entries(args).filter(([, v]) => v !== void 0));
 }
@@ -22965,10 +22984,10 @@ function registerUnitRuleTools(server, cnk) {
     {
       title: "Clocknext: list unit rules",
       description: [
-        "List a unit's rules in priority order (1 runs first). Each rule has its conditions, its pricePerUnit and isActive.",
+        "List a unit's rules in priority order (1 runs first). Each rule has its conditions, its mode (PRICE or MARGIN), its pricePerUnit (null on a MARGIN rule), its marginPercent (null on a PRICE rule) and isActive.",
         "",
         "Rules:",
-        "- The first ACTIVE rule whose conditions match a unit signal charges its units at the rule's pricePerUnit instead of the unit's price; only one rule applies. A signal no rule matches is priced on the unit. The quantity is never changed.",
+        "- The first ACTIVE rule whose conditions match a unit signal charges its units at the rule's price instead of the unit's price: pricePerUnit (PRICE) or the unit's basePrice \xD7 (1 + marginPercent / 100) (MARGIN). Only one rule applies. A signal no rule matches is priced on the unit. The quantity is never changed.",
         "- Needs the Unit rules feature; a locked feature is a 403 naming UNIT_RULES."
       ].join("\n"),
       inputSchema: { unitId },
@@ -22987,7 +23006,7 @@ function registerUnitRuleTools(server, cnk) {
     "clocknext_get_unit_rule",
     {
       title: "Clocknext: get unit rule",
-      description: "One rule of a unit, with its conditions, pricePerUnit and priority (1 runs first).",
+      description: "One rule of a unit, with its conditions, mode (PRICE or MARGIN), pricePerUnit or marginPercent (the other is null) and priority (1 runs first).",
       inputSchema: { unitId, ruleId: external_exports.string().min(1).describe("The rule's id (from clocknext_list_unit_rules).") },
       annotations: { readOnlyHint: true, openWorldHint: true }
     },
@@ -23007,7 +23026,9 @@ function registerUnitRuleTools(server, cnk) {
         "Create a rule that sets the price of a unit's matching signals \u2014 e.g. charge any upload over 100 pages $0.25 a page (a bulk price), or charge trial signals (custom.plan = trial) 0 (free).",
         "",
         "Rules:",
-        "- pricePerUnit: USD, 0 to 1,000,000; 0 makes the signal free. The signal's units are charged at it instead of the unit's price (flat, slab or volume); the quantity is not changed.",
+        "- mode PRICE (the default) with pricePerUnit: USD, 0 to 1,000,000; 0 makes the signal free. The signal's units are charged at it instead of the unit's price (flat, slab or volume); the quantity is not changed.",
+        "- mode MARGIN with marginPercent (-100 to 1,000,000,000): each unit is charged the unit's provider cost per unit (basePrice) \xD7 (1 + marginPercent / 100). The unit needs a basePrice above 0 (read it with clocknext_get_unit; it is set on the unit in the Clocknext product), or the API refuses the rule (400).",
+        "- Send the value of the rule's mode only: a price with a margin is refused.",
         "- It changes what the customer pays on a metered (arrear) plan line. On an advance line the units are already paid for: it changes only the signal's recorded cost.",
         "- priority: 1 runs first. A number inserts the rule there and moves the rules from there on down one; left out puts it last. The answer has the new rule and `moved` (the other rules whose priority changed).",
         "- Conditions read quantity, customerId (a customer id of this workspace) or custom.<key> (needs valueType). They are joined by each one's joiner (AND by default).",
@@ -23020,6 +23041,8 @@ function registerUnitRuleTools(server, cnk) {
     async (args) => {
       try {
         const { unitId: id, ...rest } = args;
+        const valueError = ruleValueError(rest);
+        if (valueError) return errorResult(valueError);
         return jsonResult(await cnk.unitRules.create(id, sentOnly2(rest)));
       } catch (err) {
         return errorResult(errMsg(err));
@@ -23036,14 +23059,17 @@ function registerUnitRuleTools(server, cnk) {
         "Rules:",
         "- `conditions`, if sent, replaces the whole list: re-send every condition you want to keep (read them with clocknext_get_unit_rule).",
         "- priority: a number moves the rule there and the rules in between shift one place; null or left out keeps its place. The answer has the rule and `moved` (the other rules whose priority changed).",
-        "- isActive: false turns the rule off, true turns it back on. There is no delete."
+        "- isActive: false turns the rule off, true turns it back on. There is no delete.",
+        "- mode: a new mode drops the old mode's value, so send the new mode's value with it ({ mode: 'MARGIN', marginPercent: 25 } or { mode: 'PRICE', pricePerUnit: 0.2 }). A MARGIN rule needs a unit whose basePrice is above 0."
       ].join("\n"),
       inputSchema: {
         unitId,
         ruleId: external_exports.string().min(1).describe("The rule's id (from clocknext_list_unit_rules)."),
         name: ruleFields2.name.optional(),
         description: ruleFields2.description,
-        pricePerUnit: pricePerUnit.optional(),
+        mode: mode.optional(),
+        pricePerUnit: pricePerUnit.optional().describe(`PRICE rule. ${pricePerUnit.description}`),
+        marginPercent: marginPercent.optional(),
         isActive: ruleFields2.isActive,
         priority: ruleFields2.priority.describe("1 runs first. A number moves the rule there; null or left out keeps its place."),
         conditions: ruleFields2.conditions.optional()
@@ -23697,7 +23723,7 @@ function registerWriteEnv(server) {
 // src/index.ts
 async function main() {
   const cnk = makeClient();
-  const server = new McpServer({ name: "clocknext", version: "0.19.0" });
+  const server = new McpServer({ name: "clocknext", version: "0.20.0" });
   registerWhoami(server, cnk);
   registerListModels(server, cnk);
   registerSearchDocs(server);

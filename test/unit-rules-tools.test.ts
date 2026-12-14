@@ -28,6 +28,16 @@
  *      priority 1 runs first; a price of 0 makes the signal free; the price
  *      replaces the unit's price and the quantity is not changed; conditions on
  *      update replace the whole list.
+ *   M1 (2026-12-14, added) A rule charges a PRICE (pricePerUnit) or a MARGIN
+ *      (marginPercent, -100 to 1,000,000,000, on the unit's basePrice). create
+ *      and update take `mode` (PRICE | MARGIN) and `marginPercent` and send
+ *      them as given. *Changed U5:* create no longer needs pricePerUnit in the
+ *      schema (a MARGIN rule has none); a create with neither value, or with
+ *      both, is an error result that sends nothing.
+ *   M2 The schema refuses a margin of -101 or 1,000,000,001 and an unknown mode.
+ *   M3 The texts tell the agent: a MARGIN rule charges basePrice × (1 + margin
+ *      / 100) and needs a unit with a provider cost per unit above 0; a mode
+ *      change drops the old value, so send the new mode's value with it.
  *
  * Needs no server: it registers the tools on a stand-in server, stubs
  * `fetch`, and reads back the requests the tools send.
@@ -158,7 +168,11 @@ async function main(): Promise<void> {
   check("create refuses price -1", !parses("clocknext_create_unit_rule", { ...baseCreate, pricePerUnit: -1 }));
   check("create refuses price 1,000,001", !parses("clocknext_create_unit_rule", { ...baseCreate, pricePerUnit: 1_000_001 }));
   const { pricePerUnit: _p, ...noPrice } = baseCreate;
-  check("create refuses no price", !parses("clocknext_create_unit_rule", noPrice));
+  // Changed 2026-12-14 (M1): a MARGIN rule has no price, so the schema takes a create without one; the handler refuses it.
+  sent.length = 0;
+  const noValue = await call("clocknext_create_unit_rule", noPrice);
+  check("create with no price and no margin is an error result", "result" in noValue && noValue.result?.isError === true, JSON.stringify(noValue));
+  check("create with no price and no margin sends nothing", sent.length === 0, JSON.stringify(sent));
   check("create has no quantity field", !("quantity" in (tool("clocknext_create_unit_rule").config.inputSchema ?? {})));
   check("update has no quantity field", !("quantity" in (tool("clocknext_update_unit_rule").config.inputSchema ?? {})));
   check("create refuses priority 0", !parses("clocknext_create_unit_rule", { ...baseCreate, priority: 0 }));
@@ -191,6 +205,44 @@ async function main(): Promise<void> {
   const privSkill = readFileSync(new URL("../skills/clocknext-onboarding/references/unit.md", import.meta.url), "utf8");
   check("the skill's unit page says a private unit's rule can't have a customerId condition", /private unit/i.test(privSkill) && /customerId/.test(privSkill) && /can't|cannot/i.test(privSkill), "");
   check("the skill's unit page says a rule sets a price per unit, and never names providerCostUsd as a rule field", /pricePerUnit/.test(privSkill) && !/providerCostUsd`, `customerId/.test(privSkill), "");
+
+  console.log("M1 margin rules");
+  const marginCreate = { unitId: "un_1", name: "Bulk margin", mode: "MARGIN", marginPercent: 25, conditions: baseCreate.conditions };
+  reply = success({ created: true, rule: { ...rule, mode: "MARGIN", pricePerUnit: null, marginPercent: 25 }, moved: [] }, 201);
+  const madeMargin = await call("clocknext_create_unit_rule", marginCreate);
+  check(
+    "create sends a MARGIN rule as given",
+    JSON.stringify(madeMargin.request?.body) === JSON.stringify({ name: "Bulk margin", mode: "MARGIN", marginPercent: 25, conditions: baseCreate.conditions }),
+    JSON.stringify(madeMargin),
+  );
+  check("create returns the margin rule", text(madeMargin).includes('"marginPercent":25') || text(madeMargin).includes('"marginPercent": 25'), text(madeMargin));
+  sent.length = 0;
+  const both = await call("clocknext_create_unit_rule", { ...marginCreate, pricePerUnit: 0.2 });
+  check("create with a price and a margin is an error result", "result" in both && both.result?.isError === true, JSON.stringify(both));
+  check("create with a price and a margin sends nothing", sent.length === 0, JSON.stringify(sent));
+  sent.length = 0;
+  const marginNoValue = await call("clocknext_create_unit_rule", { ...marginCreate, marginPercent: undefined });
+  check("create MARGIN with no margin is an error result that sends nothing", "result" in marginNoValue && marginNoValue.result?.isError === true && sent.length === 0, JSON.stringify(marginNoValue));
+  reply = success({ updated: true, rule, moved: [] });
+  const switched = await call("clocknext_update_unit_rule", { unitId: "un_1", ruleId: "urule_1", mode: "MARGIN", marginPercent: 40 });
+  check("update sends a mode switch with its margin", JSON.stringify(switched.request?.body) === JSON.stringify({ mode: "MARGIN", marginPercent: 40 }), JSON.stringify(switched.request));
+  const marginOnly = await call("clocknext_update_unit_rule", { unitId: "un_1", ruleId: "urule_1", marginPercent: 10 });
+  check("update sends a margin alone", JSON.stringify(marginOnly.request?.body) === JSON.stringify({ marginPercent: 10 }), JSON.stringify(marginOnly.request));
+
+  console.log("M2 schema");
+  check("create accepts margin -100", parses("clocknext_create_unit_rule", { ...marginCreate, marginPercent: -100 }));
+  check("create accepts margin 1,000,000,000", parses("clocknext_create_unit_rule", { ...marginCreate, marginPercent: 1_000_000_000 }));
+  check("create refuses margin -101", !parses("clocknext_create_unit_rule", { ...marginCreate, marginPercent: -101 }));
+  check("create refuses margin 1,000,000,001", !parses("clocknext_create_unit_rule", { ...marginCreate, marginPercent: 1_000_000_001 }));
+  check("create refuses mode PERCENT", !parses("clocknext_create_unit_rule", { ...marginCreate, mode: "PERCENT" }));
+  check("update refuses margin -101", !parses("clocknext_update_unit_rule", { unitId: "un_1", ruleId: "urule_1", marginPercent: -101 }));
+
+  console.log("M3 texts");
+  check("create says a margin is on the unit's provider cost", /MARGIN/.test(createText) && /basePrice/.test(createText) && /1 \+ marginPercent \/ 100/.test(createText), "");
+  check("create says a margin rule needs a provider cost above 0", /above 0/.test(createText), "");
+  const updateAll = [updateText, ...Object.values(tool("clocknext_update_unit_rule").config.inputSchema ?? {}).map((s) => String((s as z.ZodTypeAny).description ?? ""))].join("\n");
+  check("update says a mode change needs the new mode's value", /mode/.test(updateAll) && /drops/.test(updateAll), updateText);
+  check("the skill's unit page names the margin rule", /MARGIN/.test(privSkill) && /marginPercent/.test(privSkill) && /above 0/.test(privSkill), "");
 
   console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILED`);
   process.exit(failures === 0 ? 0 : 1);
