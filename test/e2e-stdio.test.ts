@@ -260,6 +260,28 @@ async function main(): Promise<void> {
     r.text,
   );
 
+  // Unit rules (SE-696; Margin 2026-12-14): a PRICE rule, a MARGIN rule refused on a unit with no provider cost, then
+  // accepted once the unit has one (set through the API: no tool writes basePrice), get, list, and a mode switch.
+  const ruleBody = (extra: Json) => ({ unitId, name: `${P} rule ${Math.random().toString(36).slice(2, 7)}`, conditions: [{ fieldPath: "custom.case", operator: "EQ", valueType: "STRING", value: `${K}_${Math.random().toString(36).slice(2, 7)}` }], ...extra });
+  const ruleOf = (res: Result) => (res.data.rule ?? res.data) as Json;
+  r = await call(client, "clocknext_create_unit_rule", ruleBody({ pricePerUnit: 0.1 }));
+  const priceRule = ruleOf(r);
+  check("create_unit_rule PRICE → mode PRICE, pricePerUnit 0.1, marginPercent null", r.ok && priceRule.mode === "PRICE" && priceRule.pricePerUnit === 0.1 && priceRule.marginPercent === null, r.text);
+  r = await call(client, "clocknext_create_unit_rule", ruleBody({ mode: "MARGIN", marginPercent: 25 }));
+  check("create_unit_rule MARGIN on a unit with no provider cost → 400 naming the provider cost", !r.ok && /provider cost per unit/.test(r.text), r.text);
+  const patched = await fetch(`${baseUrl}/api/v1/units/${unitId}`, { method: "PATCH", headers: { Authorization: `Bearer ${apiKey}`, "content-type": "application/json" }, body: JSON.stringify({ basePrice: 0.4 }) });
+  check("(setup) the unit gets a provider cost of 0.4", patched.status === 200, String(patched.status));
+  r = await call(client, "clocknext_create_unit_rule", ruleBody({ mode: "MARGIN", marginPercent: 150 }));
+  const marginRule = ruleOf(r);
+  check("create_unit_rule MARGIN 150% → mode MARGIN, marginPercent 150, pricePerUnit null", r.ok && marginRule.mode === "MARGIN" && marginRule.marginPercent === 150 && marginRule.pricePerUnit === null, r.text);
+  r = await call(client, "clocknext_get_unit_rule", { unitId, ruleId: marginRule.id });
+  check("get_unit_rule → the same MARGIN rule", r.ok && ruleOf(r).id === marginRule.id && ruleOf(r).mode === "MARGIN", r.text);
+  r = await call(client, "clocknext_list_unit_rules", { unitId });
+  const listedRules = ((r.data.rules ?? r.data) as Json[]) ?? [];
+  check("list_unit_rules → both rules, in priority order", r.ok && listedRules.map((x) => x.id).join() === [priceRule.id, marginRule.id].join(), r.text);
+  r = await call(client, "clocknext_update_unit_rule", { unitId, ruleId: priceRule.id, mode: "MARGIN", marginPercent: -50 });
+  check("update_unit_rule PRICE → MARGIN -50% → pricePerUnit dropped", r.ok && ruleOf(r).mode === "MARGIN" && ruleOf(r).marginPercent === -50 && ruleOf(r).pricePerUnit === null, r.text);
+
   r = await call(client, "clocknext_create_composite", { name: `${P} composite`, refId: `${K}_Call`, price: 2, creditIds: [creditId], unitIds: [unitId] });
   const compositeId = r.data.id as string;
   check("create_composite → id", r.ok && typeof compositeId === "string", r.text);

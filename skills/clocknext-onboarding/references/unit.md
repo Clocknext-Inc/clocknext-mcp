@@ -74,23 +74,35 @@ Granted via a **UNIT component** referencing the unit id:
 - **ARREAR** — meter actual events, priced through the tiers (optionally [wallet-funded](wallet.md)).
 See [`plans.md`](plans.md).
 
-## Unit rules — count some signals as another quantity (optional)
-A unit can carry **rules** that count the unit signals that match their conditions as a fixed
-number of units, instead of the `quantity` they sent, before pricing — e.g. count any upload
-over 100 pages as 100 (a cap), or count trial signals (`custom.plan` = `trial`) as 0 (free).
-Only set them up when the user asks for it; a unit works without any.
+## Unit rules — charge some signals another price per unit (optional)
+A unit can carry **rules** that charge the units of the unit signals that match their
+conditions at the rule's price, instead of the unit's price — e.g. charge any upload
+over 100 pages $0.25 a page (a bulk price), charge trial signals (`custom.plan` = `trial`) 0
+(free), or charge big uploads the unit's provider cost plus 25% (a margin). The quantity is
+not changed. It changes what the customer pays on a metered (arrear)
+plan line; on an advance line the units are already paid for. Only set them up when the user
+asks for it; a unit works without any.
 
 Tools: `clocknext_list_unit_rules`, `clocknext_get_unit_rule`, `clocknext_create_unit_rule`,
 `clocknext_update_unit_rule` — all by the unit's **id** (not its `agentKey`). There is no
 delete: turn a rule off with `isActive: false`.
 
 - **Order.** Rules run by `priority`, **1 first**; the first active rule that matches wins and
-  only one rule applies. A signal no rule matches counts what it sent. Creating with a
+  only one rule applies. A signal no rule matches is priced on the unit. Creating with a
   `priority` inserts the rule there and moves the others down; leaving it out puts it last.
   The answer's `moved` lists the other rules whose place changed.
-- **Quantity.** A whole number, 0 or more; 0 makes the signal free.
+- **Price or margin.** `mode` is `PRICE` (the default) or `MARGIN` (since 2026-12-14). Send
+  the value of the rule's mode only: a price with a margin is refused (400).
+  - `PRICE`: `pricePerUnit`, USD, 0 to 1,000,000, decimals allowed; 0 makes the signal free.
+    (Until 2026-12-13 a rule set a `quantity`; the API now refuses that field.)
+  - `MARGIN`: `marginPercent`, -100 to 1,000,000,000. Each unit is charged the unit's provider
+    cost per unit (`basePrice`) × (1 + `marginPercent` / 100): with a `basePrice` of $0.40 and
+    25, $0.50 a unit. The unit needs a `basePrice` above 0 (check it with
+    `clocknext_get_unit`; it is set on the unit in the Clocknext product), or the rule is
+    refused (400). While the unit has a MARGIN rule, its `basePrice` can't go back to 0 (409).
+  - An update that changes `mode` drops the old mode's value: send the new mode's value with it.
 - **Conditions.** `fieldPath` + `operator` + `value` (always a string) + `joiner` (AND/OR).
-  The fields are `quantity`, `providerCostUsd`, `customerId` (`EQ`/`NEQ`, a customer id of the
+  The fields are `quantity`, `customerId` (`EQ`/`NEQ`, a customer id of the
   workspace; a private unit's rule can't have a `customerId` condition: 400) and `custom.<key>` (needs `valueType`). The same conditions as another rule of the
   unit are refused (409) — update that rule instead.
 - **Update is partial**, but `conditions` sent replaces the whole list.
