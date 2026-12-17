@@ -61,7 +61,9 @@ invoice at cycle end**. Turn on `useWalletForArrear` on the plan and that metere
 - As a plain prepaid balance: add a **WALLET component** to the plan with an `amount` (USD), in
   **ADVANCE** mode. See [`plans.md`](plans.md).
 - As wallet-funded metering: add that ADVANCE wallet **plus** ≥1 ARREAR credit/outcome/unit, and
-  set `useWalletForArrear: true` on the plan (`clocknext_create_plan` / `_update_plan`).
+  set `useWalletForArrear: true` on the plan (`clocknext_create_plan` / `_update_plan`). It can't
+  be switched on or off on a plan that has customers (409 `WALLET_FUNDING_LOCKED`): create a new
+  plan instead.
 
 ## Confirming balances
 `clocknext_get_customer_balances` shows the wallet balance (which can be negative on a
