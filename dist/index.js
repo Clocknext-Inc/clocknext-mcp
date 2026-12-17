@@ -22074,13 +22074,13 @@ var planInput = {
   name: external_exports.string().describe("Plan name."),
   description: external_exports.string().nullish().describe("Optional description."),
   billingCycle: external_exports.enum(["MONTHLY", "QUARTERLY", "SEMI_ANNUAL", "YEARLY", "FREE"]).describe(
-    "Billing cadence. FREE is a one-time grant with no invoice."
+    "Billing cadence. FREE is a one-time grant with no invoice. On update it can't change while the plan has customers (409 BILLING_CYCLE_LOCKED)."
   ),
   carryForward: external_exports.boolean().optional().describe(
     "DEPRECATED \u2014 still accepted for back-compat but no longer read by the backend; setting it has no effect (carry-forward is fixed policy now: wallet money carries, allowances reset)."
   ),
   useWalletForArrear: external_exports.boolean().optional().describe(
-    "Pay metered usage from the wallet. Default false. When true, every metered (ARREAR) CREDIT/OUTCOME/UNIT/COMPOSITE line is paid FROM the customer's prepaid WALLET as usage happens \u2014 one invoice per cycle \u2014 instead of a separate arrear invoice at cycle end. The wallet may go negative mid-cycle; the next cycle's wallet top-up absorbs the overdraft. Backend rejects it (400) unless ALL THREE hold: (1) the plan has at least one ARREAR credit/outcome/unit/composite component; (2) the plan has a WALLET component; (3) that WALLET component is billingMode ADVANCE (a metered/ARREAR wallet is refused as double-billing). Margin is PRESERVED: wallet-funded ARREAR usage debits the wallet at the CUSTOMER price (margin included) \u2014 only plain type:'wallet' signals debit at raw model cost with no margin."
+    "Pay metered usage from the wallet. Default false. On update it can't change while the plan has customers (409 WALLET_FUNDING_LOCKED). When true, every metered (ARREAR) CREDIT/OUTCOME/UNIT/COMPOSITE line is paid FROM the customer's prepaid WALLET as usage happens \u2014 one invoice per cycle \u2014 instead of a separate arrear invoice at cycle end. The wallet may go negative mid-cycle; the next cycle's wallet top-up absorbs the overdraft. Backend rejects it (400) unless ALL THREE hold: (1) the plan has at least one ARREAR credit/outcome/unit/composite component; (2) the plan has a WALLET component; (3) that WALLET component is billingMode ADVANCE (a metered/ARREAR wallet is refused as double-billing). Margin is PRESERVED: wallet-funded ARREAR usage debits the wallet at the CUSTOMER price (margin included) \u2014 only plain type:'wallet' signals debit at raw model cost with no margin."
   ),
   cost: external_exports.number().min(0).optional().describe(
     "The plan's total price per billing cycle (USD). Leave it out to price the plan at the sum of its ADVANCE lines; send it only when the user wants a different headline price (e.g. 299 instead of 300.42) \u2014 the server stores the difference as the read-only `priceAdjustment`. Must be left out (or 0) on a FREE plan or a plan with nothing paid in advance. On update: without `cost` the plan keeps its saved price, unless the entitlements you send really change (a line added or removed, or a line's billingMode, quantity, amount or rollover changed) \u2014 then it resets to the sum of the new ADVANCE lines at today's prices."
@@ -22406,7 +22406,9 @@ function registerCatalogueTools(server, cnk) {
         "- ONE_TIME and RECURRING lines, `recurringCost` and the slab/volume rule are as in clocknext_create_plan.",
         "- Price: without `cost` the plan keeps its saved price, unless the lines really change (added, removed, or a billingMode/quantity/amount/rollover/term changed) \u2014 then it resets to the sum of the new ADVANCE lines at today's prices. Sending the same lines back keeps the price.",
         "- An item already on the plan may stay even if since archived; a newly added one must be active.",
-        "- Changes apply to new purchases; customers already on the plan keep their terms until they re-purchase. carryForward is deprecated and ignored."
+        "- Changes apply to new purchases. A customer who already has the plan keeps their own copy of it until it is synced: no tool here does that. Do it for one customer at a time, with `planSyncs.create()` of the Clocknext SDK (POST /api/v1/plan-syncs) or with Sync Plan in the customer's menu in the Clocknext product. It can bill the customer, so look at the preview first.",
+        "- A plan with customers keeps its billingCycle and its useWalletForArrear: another value is refused with 409 BILLING_CYCLE_LOCKED or WALLET_FUNDING_LOCKED, and nothing of the update is saved. Create a new plan with the new value instead.",
+        "- carryForward is deprecated and ignored."
       ].join("\n"),
       archive: [
         "Archive a plan (isActive\u2192false) \u2014 the API never deletes; this is how a plan is retired.",

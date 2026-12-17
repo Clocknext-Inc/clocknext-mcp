@@ -84,6 +84,10 @@ as-is (line `id`s, `compositeId` and `rollover` included).
   or removed, or its `billingMode`, `quantity`, `amount`, `rollover` or `term` changed) — then it resets
   to the sum of the new ADVANCE lines at today's prices. Sending the same lines back keeps it.
 
+- **A plan with customers keeps its `billingCycle` and its `useWalletForArrear`.** Another value
+  is refused with 409 `BILLING_CYCLE_LOCKED` or `WALLET_FUNDING_LOCKED`, and nothing of the
+  update is saved. Create a new plan with the new value instead.
+
 Nothing is ever deleted: **archive**
 (`clocknext_archive_plan`) retires a plan and `clocknext_unarchive_plan` restores it.
 An active plan holds its entitlements: archiving a credit, outcome, unit or composite that it
@@ -127,7 +131,11 @@ The ARREAR credit is then billed as consumed — separately at cycle end, or fro
   invoice).
 - Cross-component rules (the wallet-funded three, one-wallet/one-flat, FREE constraints) are
   enforced by the backend with a **clean 400** — the tool surfaces the message; fix and resend.
-- Changes apply **going forward**; customers already on a plan keep their terms.
+- Changes apply to **new purchases**. A customer who already has the plan keeps their own copy of
+  it until a **plan sync** brings it up to date, one customer at a time: `planSyncs.create()` of
+  the Clocknext SDK (`POST /api/v1/plan-syncs`), or **Sync Plan** in the customer's menu in the
+  Clocknext product. There is no MCP tool for it. It can bill the customer or give money back, so
+  look at its preview first.
 - Prefer the plan builder in the Clocknext product for anything non-trivial (live preview) — the MCP is the
   fallback. See [`ui-links.md`](ui-links.md) and [the plan states in `SKILL.md`](../SKILL.md#s13s15--plan).
 
