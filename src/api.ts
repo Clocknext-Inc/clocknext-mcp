@@ -329,6 +329,16 @@ function idPath(base: string, id: string): string {
   return `${base}/${encodeURIComponent(id)}`;
 }
 
+/** A customer, named by its Clocknext id or by the externalId the product gave it. */
+export type CustomerRef = { customerId: string; externalId?: undefined } | { externalId: string; customerId?: undefined };
+
+/** `/api/v1/customers/:id`, or `/api/v1/customers/ext/:externalId`. */
+function customerPath(customer: CustomerRef): string {
+  return customer.externalId !== undefined
+    ? idPath("/api/v1/customers/ext", customer.externalId)
+    : idPath("/api/v1/customers", customer.customerId);
+}
+
 // ---------------------------------------------------------------------------
 // The client
 // ---------------------------------------------------------------------------
@@ -599,6 +609,42 @@ export class ClocknextApi {
       return { rule: result.rule, moved: result.moved ?? [] };
     },
   };
+
+  /**
+   * A customer's overrides of credit and unit rules (SE-703), by the customer's
+   * id or its externalId. The list shows the rules of the credits the customer
+   * holds / the units on its subscription, each with `override` (null: none).
+   * `set` is a PUT and `reset` a DELETE, so both retry; they answer the rule as
+   * the customer has it after the write.
+   */
+  readonly customerRuleOverrides = {
+    credit: this.customerRuleKind("credit-rules"),
+    unit: this.customerRuleKind("unit-rules"),
+  };
+
+  private customerRuleKind(segment: "credit-rules" | "unit-rules") {
+    const base = (customer: CustomerRef) => `${customerPath(customer)}/${segment}`;
+    const overridePath = (customer: CustomerRef, ruleId: string) => `${idPath(base(customer), ruleId)}/override`;
+    return {
+      /** `GET /api/v1/customers/:id/<segment>` (or `/ext/:externalId/`). */
+      list: async (customer: CustomerRef): Promise<unknown[]> => {
+        const result = await this.request<{ rules: unknown[] }>({ method: "GET", path: base(customer) });
+        return result.rules ?? [];
+      },
+
+      /** `PUT …/<segment>/:ruleId/override` — body `{ enabled, <value>? }`. */
+      set: async (customer: CustomerRef, ruleId: string, input: unknown): Promise<unknown> => {
+        const result = await this.request<{ rule: unknown }>({ method: "PUT", path: overridePath(customer, ruleId), body: input });
+        return result.rule;
+      },
+
+      /** `DELETE …/<segment>/:ruleId/override` — back to the rule's own values; 200 when there was none. */
+      reset: async (customer: CustomerRef, ruleId: string): Promise<unknown> => {
+        const result = await this.request<{ rule: unknown }>({ method: "DELETE", path: overridePath(customer, ruleId) });
+        return result.rule;
+      },
+    };
+  }
 
   /**
    * The same five calls for every catalogue resource. `listKey` / `itemKey`
