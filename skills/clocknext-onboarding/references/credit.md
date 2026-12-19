@@ -137,6 +137,23 @@ Tools: `clocknext_list_credit_rules`, `clocknext_get_credit_rule`,
 - It needs the Credit rules feature (a 403 naming `CREDIT_RULES` otherwise) and takes effect on
   the next signal. Ask the user before creating one: it changes what their customers pay.
 
+### One customer: turn a rule off, or charge them differently
+Tools: `clocknext_list_customer_credit_rules`, `clocknext_set_customer_credit_rule_override`,
+`clocknext_reset_customer_credit_rule_override`. The customer is named by `customerId` (the
+Clocknext id) **or** `externalId` (the id the product gave it), never both.
+
+- **List first.** It shows each rule with the customer's `override` (null: none). Only rules of
+  credits the customer **holds** are listed: a customer on an arrears-only plan may hold none yet,
+  and the list is then empty. Setting an override works on any rule of the workspace.
+- **Set.** `enabled: false` skips the rule **for this customer only** (the next matching rule
+  applies); it is not the rule's own `isActive`, which changes it for everyone. To charge them
+  differently, send the value of the rule's mode: `creditsOverride` (0 or more) on a `CREDIT`
+  rule, `marginOverride` (-100 to 1,000,000,000) on a `MARGIN` rule. A value of the other mode is
+  refused (400). `enabled: true` with no value is a reset.
+- **Reset** removes the override and is safe to repeat. The rule and other customers are not changed.
+- Same feature (403 naming `CREDIT_RULES`) and the same care: it changes what that customer pays,
+  so say which customer and rule, and ask first.
+
 ## Common mistakes
 - **Typing a price.** Never — always the model mixer.
 - **Reusing / renaming the `agentKey` loosely.** It's the runtime binding; changing it re-points

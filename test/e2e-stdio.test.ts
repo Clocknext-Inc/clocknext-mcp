@@ -79,6 +79,12 @@ const EXPECTED_TOOLS = [
   "clocknext_get_unit_rule",
   "clocknext_create_unit_rule",
   "clocknext_update_unit_rule",
+  "clocknext_list_customer_credit_rules",
+  "clocknext_set_customer_credit_rule_override",
+  "clocknext_reset_customer_credit_rule_override",
+  "clocknext_list_customer_unit_rules",
+  "clocknext_set_customer_unit_rule_override",
+  "clocknext_reset_customer_unit_rule_override",
 ].sort();
 
 /** Tools served by the edge: called only with CN_TEST_EDGE=1. */
@@ -363,6 +369,41 @@ async function main(): Promise<void> {
   r = await call(client, "clocknext_get_customer_plan", { id: customerId });
   check("get_customer_plan after the purchase → answers", r.ok, r.text);
   console.log(`      plan: ${r.text.replace(/\s+/g, " ").slice(0, 200)}`);
+
+  // A customer's rule overrides (SE-703). A unit rule exists from the unit rules block above; a credit rule is made
+  // here. The list shows only rules the customer holds, so the checks on it only ask that it answers; set and reset
+  // work on any rule of the workspace. No tool creates a customer with an externalId, so that route is checked with an
+  // id nobody has (404).
+  r = await call(client, "clocknext_create_credit_rule", { creditId, name: `${P} credit rule`, mode: "MARGIN", marginPercent: 40, conditions: [{ fieldPath: "modelName", operator: "EQ", value: modelId }] });
+  const creditRule = ruleOf(r);
+  check("create_credit_rule -> a MARGIN rule", r.ok && typeof creditRule.id === "string" && creditRule.mode === "MARGIN", r.text);
+  r = await call(client, "clocknext_list_customer_credit_rules", { customerId });
+  check("list_customer_credit_rules -> answers with count and rules", r.ok && Array.isArray(r.data.rules) && typeof r.data.count === "number", r.text);
+  r = await call(client, "clocknext_set_customer_credit_rule_override", { customerId, ruleId: creditRule.id, enabled: true, marginOverride: 300 });
+  check("set_customer_credit_rule_override marginOverride 300 -> override on the rule", r.ok && r.data.updated === true && r.data.rule?.override?.marginOverride === 300 && r.data.rule?.override?.enabled === true, r.text);
+  r = await call(client, "clocknext_set_customer_credit_rule_override", { customerId, ruleId: creditRule.id, enabled: true, creditsOverride: 5 });
+  check("set_customer_credit_rule_override credits on a MARGIN rule -> 400", !r.ok && /400/.test(r.text), r.text);
+  r = await call(client, "clocknext_set_customer_credit_rule_override", { customerId, ruleId: creditRule.id, enabled: false });
+  check("set_customer_credit_rule_override enabled false -> off for the customer", r.ok && r.data.rule?.override?.enabled === false, r.text);
+  r = await call(client, "clocknext_reset_customer_credit_rule_override", { customerId, ruleId: creditRule.id });
+  check("reset_customer_credit_rule_override -> override null", r.ok && r.data.reset === true && r.data.rule?.override === null, r.text);
+  r = await call(client, "clocknext_reset_customer_credit_rule_override", { customerId, ruleId: creditRule.id });
+  check("...a second reset still succeeds", r.ok && r.data.reset === true, r.text);
+  r = await call(client, "clocknext_list_customer_credit_rules", { externalId: `${K}_nobody` });
+  check("list by an unknown externalId -> 404", !r.ok && /404/.test(r.text), r.text);
+
+  r = await call(client, "clocknext_list_customer_unit_rules", { customerId });
+  check("list_customer_unit_rules -> answers with count and rules", r.ok && Array.isArray(r.data.rules) && typeof r.data.count === "number", r.text);
+  r = await call(client, "clocknext_set_customer_unit_rule_override", { customerId, ruleId: marginRule.id, enabled: true, marginOverride: 300 });
+  check("set_customer_unit_rule_override marginOverride 300 -> override on the rule", r.ok && r.data.updated === true && r.data.rule?.override?.marginOverride === 300, r.text);
+  r = await call(client, "clocknext_set_customer_unit_rule_override", { customerId, ruleId: marginRule.id, enabled: true, pricePerUnitOverride: 0.2 });
+  check("set_customer_unit_rule_override a price on a MARGIN rule -> 400", !r.ok && /400/.test(r.text), r.text);
+  r = await call(client, "clocknext_set_customer_unit_rule_override", { customerId, ruleId: marginRule.id, enabled: false });
+  check("set_customer_unit_rule_override enabled false -> off for the customer", r.ok && r.data.rule?.override?.enabled === false, r.text);
+  r = await call(client, "clocknext_reset_customer_unit_rule_override", { customerId, ruleId: marginRule.id });
+  check("reset_customer_unit_rule_override -> override null", r.ok && r.data.reset === true && r.data.rule?.override === null, r.text);
+  r = await call(client, "clocknext_list_customer_unit_rules", { externalId: `${K}_nobody` });
+  check("list unit rules by an unknown externalId -> 404", !r.ok && /404/.test(r.text), r.text);
   if (process.env.CN_TEST_EDGE === "1") {
     r = await call(client, "clocknext_get_customer_balances", { id: customerId });
     check("get_customer_balances after the purchase → answers", r.ok, r.text);
