@@ -809,4 +809,30 @@ export class ClocknextApi {
       return result.purchase;
     },
   };
+
+  // --- Plan syncs -------------------------------------------------------------
+
+  /**
+   * Plan sync: push a plan edit to the existing customers of that plan, NOW or
+   * at each customer's NEXT_RENEWAL. A NOW sync can raise invoices and credit
+   * notes, so the POSTs get the same 60s headroom as a purchase (a timeout
+   * would report failure for a sync that DID start). No POST is retried.
+   */
+  readonly planSyncs = {
+    /** `POST /api/v1/plan-syncs/preview` → `{ preview }`. Changes nothing. */
+    preview: (input: Record<string, unknown>): Promise<unknown> => {
+      return this.request({ method: "POST", path: "/api/v1/plan-syncs/preview", body: input, timeoutMs: 60_000 });
+    },
+
+    /** `POST /api/v1/plan-syncs` → `{ planSync, replayed }` (201, or 200 with
+     *  `replayed: true` for a repeated `idempotencyKey`). */
+    create: (input: Record<string, unknown>): Promise<unknown> => {
+      return this.request({ method: "POST", path: "/api/v1/plan-syncs", body: input, timeoutMs: 60_000 });
+    },
+
+    /** `GET /api/v1/plan-syncs/:id` → `{ planSync }`. */
+    get: (id: string): Promise<unknown> => {
+      return this.request({ method: "GET", path: idPath("/api/v1/plan-syncs", id) });
+    },
+  };
 }

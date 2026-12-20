@@ -92,6 +92,56 @@ composite in the way (`usedBy`). And a plan that includes an archived entitlemen
 restored: 409 `INCLUDES_ARCHIVED_ENTITLEMENT`, with the list in `archivedEntitlements`.
 Unarchive those first.
 
+## Push a plan edit to existing customers (plan sync)
+
+Editing a plan (`clocknext_update_plan`) never changes a customer who already bought it: each
+customer runs on their own copy. A **plan sync** pushes the plan **as it is now** to the
+existing customers of that plan. Use it only when the user wants a plan edit to reach the
+customers already on the plan.
+
+1. **Preview first** — `clocknext_preview_plan_sync` (`planId`, `timing`, the close switches).
+   Read only. Tell the user, in plain words: how many customers are synced (`customerCount`),
+   who is skipped and why (`skipped`: original lifecycle, another billing cycle than the plan
+   (`BILLING_CYCLE_DIFFERS`), or a plan change in progress), who is on hold (`onHold`, NOW
+   only: a customer whose renewal invoice is unpaid is not changed now and gets the plan at
+   their next renewal, when that invoice is settled; still in `customerCount`), each
+   line change (`changes`), the invoices and credit notes a NOW sync would make (`invoices`,
+   `creditNotes`; the credit note total is always 0 in the preview and metered usage invoices
+   add 0: those amounts are known only when it runs), the packages that end
+   (`packagesEnding`), the lines kept as they are (`skippedLines`: a slab or volume unit paid in
+   advance) and `waitsForRenewal`.
+2. **The user confirms** — ask the sync question **alone**, like a money gate: a sync acts for
+   real on live customers. No yes, no sync.
+3. **Start it** — `clocknext_create_plan_sync` with the same arguments, plus an
+   `idempotencyKey` so a retry is safe (a repeated key answers the first sync with
+   `replayed: true`).
+4. **Poll** — a NOW sync runs in the background: read it with `clocknext_get_plan_sync` until
+   `status` is `DONE` or `FAILED` (`failureReason`). A `DONE` NOW sync can still have customers
+   on hold (`onHoldCount` above 0; one whose hold runs out is cancelled and leaves it): every other customer is synced, and
+   each held one gets the plan at their next renewal. Tell the user "Synced N customers. M on
+   hold get the changes at their next renewal." (N = `customerCount` − `pendingCount`).
+
+**Now vs Next renewal** (`timing`, never mixed):
+
+- `NEXT_RENEWAL` — the **safer** choice, recommend it by default: each customer gets the new
+  lines at their next renewal; the renewal invoice bills them. No extra invoice, no credit
+  note, no proration.
+- `NOW` — mid-cycle: added lines and higher quantities are granted and charged prorated
+  (One-time lines in full), removed or lowered advance lines get the unused part back on a
+  credit note, removed metered lines bill their usage so far, and packages that no longer fit
+  end. The one exception: `useWalletForArrear` on/off always waits for the next renewal.
+- **Close switches (NOW only):** `closeAdvanceInvoices`, `closeOneTimeInvoices`,
+  `closeArrearInvoices`. true closes that kind of sync invoice automatically (applied as paid,
+  no money collected); left out = the invoice stays open and is paid the usual way.
+
+**Two plan edit refusals:** changing the billing cycle of a plan with running subscriptions
+is deprecated: until 2027-03-15 `clocknext_update_plan` still does it (the existing customers
+keep their own cycle, and a sync skips them with `BILLING_CYCLE_DIFFERS`), and from
+2027-03-15 it is refused with 409 `BILLING_CYCLE_LOCKED`. Never do it: make a new plan with
+the new billing cycle instead. `clocknext_update_plan` is refused with 409
+`PLAN_SYNC_IN_PROGRESS` while a NOW sync of the plan runs (wait for it to finish). `clocknext_create_plan_sync` gives the same 409 `PLAN_SYNC_IN_PROGRESS` while an
+earlier NOW sync of the plan is still running.
+
 ## Due-at-purchase cost (verified) — only ADVANCE components count
 
     cost = Σ over ADVANCE components:
@@ -127,7 +177,7 @@ The ARREAR credit is then billed as consumed — separately at cycle end, or fro
   invoice).
 - Cross-component rules (the wallet-funded three, one-wallet/one-flat, FREE constraints) are
   enforced by the backend with a **clean 400** — the tool surfaces the message; fix and resend.
-- Changes apply **going forward**; customers already on a plan keep their terms.
+- A plan edit applies to **new purchases only**; customers already on the plan keep their lines until you push the edit to them with a [plan sync](#push-a-plan-edit-to-existing-customers-plan-sync).
 - Prefer the plan builder in the Clocknext product for anything non-trivial (live preview) — the MCP is the
   fallback. See [`ui-links.md`](ui-links.md) and [the plan states in `SKILL.md`](../SKILL.md#s13s15--plan).
 
