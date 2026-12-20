@@ -14482,10 +14482,10 @@ var JSONSchemaGenerator = class {
     const makeURI = (entry) => {
       const defsSegment = this.target === "draft-2020-12" ? "$defs" : "definitions";
       if (params.external) {
-        const externalId = params.external.registry.get(entry[0])?.id;
+        const externalId2 = params.external.registry.get(entry[0])?.id;
         const uriGenerator = params.external.uri ?? ((id2) => id2);
-        if (externalId) {
-          return { ref: uriGenerator(externalId) };
+        if (externalId2) {
+          return { ref: uriGenerator(externalId2) };
         }
         const id = entry[1].defId ?? entry[1].schema.id ?? `schema${this.counter++}`;
         entry[1].defId = id;
@@ -21301,6 +21301,9 @@ function activeQuery(params) {
 function idPath(base, id) {
   return `${base}/${encodeURIComponent(id)}`;
 }
+function customerPath(customer) {
+  return customer.externalId !== void 0 ? idPath("/api/v1/customers/ext", customer.externalId) : idPath("/api/v1/customers", customer.customerId);
+}
 var ClocknextApi = class {
   apiKey;
   baseUrl;
@@ -21460,10 +21463,10 @@ var ClocknextApi = class {
       return result.rules ?? [];
     },
     /** `GET /api/v1/credits/:creditId/rules/:ruleId`. */
-    get: async (creditId2, ruleId) => {
+    get: async (creditId2, ruleId2) => {
       const result = await this.request({
         method: "GET",
-        path: idPath(`${idPath("/api/v1/credits", creditId2)}/rules`, ruleId)
+        path: idPath(`${idPath("/api/v1/credits", creditId2)}/rules`, ruleId2)
       });
       return result.rule;
     },
@@ -21477,10 +21480,10 @@ var ClocknextApi = class {
       return { rule: result.rule, moved: result.moved ?? [] };
     },
     /** `PATCH /api/v1/credits/:creditId/rules/:ruleId` — partial. */
-    update: async (creditId2, ruleId, input) => {
+    update: async (creditId2, ruleId2, input) => {
       const result = await this.request({
         method: "PATCH",
-        path: idPath(`${idPath("/api/v1/credits", creditId2)}/rules`, ruleId),
+        path: idPath(`${idPath("/api/v1/credits", creditId2)}/rules`, ruleId2),
         body: input
       });
       return { rule: result.rule, moved: result.moved ?? [] };
@@ -21501,10 +21504,10 @@ var ClocknextApi = class {
       return result.rules ?? [];
     },
     /** `GET /api/v1/units/:unitId/rules/:ruleId`. */
-    get: async (unitId2, ruleId) => {
+    get: async (unitId2, ruleId2) => {
       const result = await this.request({
         method: "GET",
-        path: idPath(`${idPath("/api/v1/units", unitId2)}/rules`, ruleId)
+        path: idPath(`${idPath("/api/v1/units", unitId2)}/rules`, ruleId2)
       });
       return result.rule;
     },
@@ -21518,15 +21521,47 @@ var ClocknextApi = class {
       return { rule: result.rule, moved: result.moved ?? [] };
     },
     /** `PATCH /api/v1/units/:unitId/rules/:ruleId` — partial. */
-    update: async (unitId2, ruleId, input) => {
+    update: async (unitId2, ruleId2, input) => {
       const result = await this.request({
         method: "PATCH",
-        path: idPath(`${idPath("/api/v1/units", unitId2)}/rules`, ruleId),
+        path: idPath(`${idPath("/api/v1/units", unitId2)}/rules`, ruleId2),
         body: input
       });
       return { rule: result.rule, moved: result.moved ?? [] };
     }
   };
+  /**
+   * A customer's overrides of credit and unit rules (SE-703), by the customer's
+   * id or its externalId. The list shows the rules of the credits the customer
+   * holds / the units on its subscription, each with `override` (null: none).
+   * `set` is a PUT and `reset` a DELETE, so both retry; they answer the rule as
+   * the customer has it after the write.
+   */
+  customerRuleOverrides = {
+    credit: this.customerRuleKind("credit-rules"),
+    unit: this.customerRuleKind("unit-rules")
+  };
+  customerRuleKind(segment) {
+    const base = (customer) => `${customerPath(customer)}/${segment}`;
+    const overridePath = (customer, ruleId2) => `${idPath(base(customer), ruleId2)}/override`;
+    return {
+      /** `GET /api/v1/customers/:id/<segment>` (or `/ext/:externalId/`). */
+      list: async (customer) => {
+        const result = await this.request({ method: "GET", path: base(customer) });
+        return result.rules ?? [];
+      },
+      /** `PUT …/<segment>/:ruleId/override` — body `{ enabled, <value>? }`. */
+      set: async (customer, ruleId2, input) => {
+        const result = await this.request({ method: "PUT", path: overridePath(customer, ruleId2), body: input });
+        return result.rule;
+      },
+      /** `DELETE …/<segment>/:ruleId/override` — back to the rule's own values; 200 when there was none. */
+      reset: async (customer, ruleId2) => {
+        const result = await this.request({ method: "DELETE", path: overridePath(customer, ruleId2) });
+        return result.rule;
+      }
+    };
+  }
   /**
    * The same five calls for every catalogue resource. `listKey` / `itemKey`
    * are the fields the server nests the result under, e.g. `{ credits: [...] }`
@@ -22849,9 +22884,9 @@ function registerCreditRuleTools(server, cnk) {
       inputSchema: { creditId, ruleId: external_exports.string().min(1).describe("The rule's id (from clocknext_list_credit_rules).") },
       annotations: { readOnlyHint: true, openWorldHint: true }
     },
-    async ({ creditId: id, ruleId }) => {
+    async ({ creditId: id, ruleId: ruleId2 }) => {
       try {
-        return jsonResult(await cnk.creditRules.get(id, ruleId));
+        return jsonResult(await cnk.creditRules.get(id, ruleId2));
       } catch (err) {
         return errorResult(errMsg(err));
       }
@@ -22916,12 +22951,12 @@ function registerCreditRuleTools(server, cnk) {
     },
     async (args) => {
       try {
-        const { creditId: id, ruleId, ...rest } = args;
+        const { creditId: id, ruleId: ruleId2, ...rest } = args;
         const payload = sentOnly(rest);
         if (Object.keys(payload).length === 0) {
           return errorResult("Nothing to update \u2014 pass the creditId, the ruleId and at least one field to change.");
         }
-        return jsonResult(await cnk.creditRules.update(id, ruleId, payload));
+        return jsonResult(await cnk.creditRules.update(id, ruleId2, payload));
       } catch (err) {
         return errorResult(errMsg(err));
       }
@@ -23012,9 +23047,9 @@ function registerUnitRuleTools(server, cnk) {
       inputSchema: { unitId, ruleId: external_exports.string().min(1).describe("The rule's id (from clocknext_list_unit_rules).") },
       annotations: { readOnlyHint: true, openWorldHint: true }
     },
-    async ({ unitId: id, ruleId }) => {
+    async ({ unitId: id, ruleId: ruleId2 }) => {
       try {
-        return jsonResult(await cnk.unitRules.get(id, ruleId));
+        return jsonResult(await cnk.unitRules.get(id, ruleId2));
       } catch (err) {
         return errorResult(errMsg(err));
       }
@@ -23080,12 +23115,222 @@ function registerUnitRuleTools(server, cnk) {
     },
     async (args) => {
       try {
-        const { unitId: id, ruleId, ...rest } = args;
+        const { unitId: id, ruleId: ruleId2, ...rest } = args;
         const payload = sentOnly2(rest);
         if (Object.keys(payload).length === 0) {
           return errorResult("Nothing to update \u2014 pass the unitId, the ruleId and at least one field to change.");
         }
-        return jsonResult(await cnk.unitRules.update(id, ruleId, payload));
+        return jsonResult(await cnk.unitRules.update(id, ruleId2, payload));
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+}
+
+// src/tools/customer-rule-overrides.ts
+var customerId = external_exports.string().min(1).optional().describe("The customer's Clocknext id (from clocknext_create_customer / clocknext_list_customers). Send this or externalId, not both.");
+var externalId = external_exports.string().min(1).optional().describe("The id your own product gave the customer. Send this or customerId, not both.");
+var ruleId = (list) => external_exports.string().min(1).describe(`The rule's id (from ${list}).`);
+var enabled = external_exports.boolean().describe(
+  "false turns the rule off for this customer only: the next matching rule applies to them, and the rule's own isActive is not changed. true keeps it on; with no value it is the same as a reset."
+);
+function customerRef(args) {
+  const hasId = args.customerId !== void 0;
+  const hasExt = args.externalId !== void 0;
+  if (hasId && hasExt) return "Name the customer by customerId or by externalId, not both.";
+  if (args.customerId !== void 0) return { customerId: args.customerId };
+  if (args.externalId !== void 0) return { externalId: args.externalId };
+  return "Name the customer: send customerId (the Clocknext id) or externalId (the id your product gave it).";
+}
+function sentOnly3(args) {
+  return Object.fromEntries(Object.entries(args).filter(([, v]) => v !== void 0));
+}
+var TWO_IDS = "The customer is named by customerId or by externalId (one of the two).";
+function registerCustomerRuleOverrideTools(server, cnk) {
+  server.registerTool(
+    "clocknext_list_customer_credit_rules",
+    {
+      title: "Clocknext: list a customer's credit rules",
+      description: [
+        "List the credit rules a customer has, each with their `override` (null when they have none). Read this before setting or resetting one.",
+        "",
+        "Rules:",
+        `- ${TWO_IDS}`,
+        "- Only rules of credits the customer holds are listed (a private credit only for its holder). A customer on a plan that bills in arrears may hold no credit yet, and then the list is empty. Setting an override works on any rule of the workspace, listed or not.",
+        "- Each rule is the credit rule (conditions, mode CREDIT or MARGIN, priority, isActive) plus `override`: { enabled, creditsOverride, marginOverride } or null.",
+        "- Needs the Credit rules feature; a locked feature is a 403 naming CREDIT_RULES. An unknown customer is a 404."
+      ].join("\n"),
+      inputSchema: { customerId, externalId },
+      annotations: { readOnlyHint: true, openWorldHint: true }
+    },
+    async (args) => {
+      try {
+        const customer = customerRef(args);
+        if (typeof customer === "string") return errorResult(customer);
+        const rules = await cnk.customerRuleOverrides.credit.list(customer);
+        return jsonResult({ count: rules.length, rules });
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+  server.registerTool(
+    "clocknext_set_customer_credit_rule_override",
+    {
+      title: "Clocknext: set a customer's credit rule override",
+      description: [
+        "Turn a credit rule off for one customer, or change what it charges them. Only this customer is affected; the rule and every other customer stay as they are.",
+        "",
+        "Rules:",
+        `- ${TWO_IDS}`,
+        "- enabled: false turns the rule off for this customer only (the next matching rule applies to them); it is not the rule's own isActive, which clocknext_update_credit_rule changes for everyone.",
+        "- A CREDIT rule takes creditsOverride (0 or more credits). A MARGIN rule takes marginOverride (percent, -100 to 1,000,000,000). A value of the other mode is refused (400): read the rule's mode with clocknext_list_customer_credit_rules first.",
+        "- enabled: true with no value is a reset: the customer's override is removed. Setting again replaces the earlier override, so it is safe to repeat.",
+        "- Works on any rule of the workspace, held by the customer or not.",
+        "- It changes what the customer pays on the next signal. Tell the user which customer and rule, and what it will charge.",
+        "- Needs the Credit rules feature (403 naming CREDIT_RULES). An unknown customer or rule is a 404.",
+        "- The answer is { updated: true, rule }: the rule as the customer has it now."
+      ].join("\n"),
+      inputSchema: {
+        customerId,
+        externalId,
+        ruleId: ruleId("clocknext_list_customer_credit_rules"),
+        enabled,
+        creditsOverride: external_exports.number().min(0).optional().describe("CREDIT rule only: the credits to charge this customer instead, 0 or more (decimals allowed)."),
+        marginOverride: external_exports.number().min(-100).max(1e9).optional().describe("MARGIN rule only: the margin in percent for this customer instead, -100 to 1,000,000,000.")
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true }
+    },
+    async (args) => {
+      try {
+        const { customerId: cid, externalId: ext, ruleId: rid, ...body } = args;
+        const customer = customerRef({ customerId: cid, externalId: ext });
+        if (typeof customer === "string") return errorResult(customer);
+        const rule = await cnk.customerRuleOverrides.credit.set(customer, rid, sentOnly3(body));
+        return jsonResult({ updated: true, rule });
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+  server.registerTool(
+    "clocknext_reset_customer_credit_rule_override",
+    {
+      title: "Clocknext: reset a customer's credit rule override",
+      description: [
+        "Put a credit rule back to its own values for one customer: removes their override, whether it turned the rule off or changed what it charges.",
+        "",
+        "Rules:",
+        `- ${TWO_IDS}`,
+        "- The rule itself and every other customer are not changed.",
+        "- Safe to repeat: when the customer has no override there is nothing to reset and it still succeeds.",
+        "- Needs the Credit rules feature (403 naming CREDIT_RULES). An unknown customer or rule is a 404.",
+        "- The answer is { reset: true, rule }, with `override` null."
+      ].join("\n"),
+      inputSchema: { customerId, externalId, ruleId: ruleId("clocknext_list_customer_credit_rules") },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true }
+    },
+    async (args) => {
+      try {
+        const customer = customerRef(args);
+        if (typeof customer === "string") return errorResult(customer);
+        const rule = await cnk.customerRuleOverrides.credit.reset(customer, args.ruleId);
+        return jsonResult({ reset: true, rule });
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+  server.registerTool(
+    "clocknext_list_customer_unit_rules",
+    {
+      title: "Clocknext: list a customer's unit rules",
+      description: [
+        "List the unit rules a customer has, each with their `override` (null when they have none). Read this before setting or resetting one.",
+        "",
+        "Rules:",
+        `- ${TWO_IDS}`,
+        "- Only rules of units on the customer's subscription are listed (a private unit only for its holder). Setting an override works on any rule of the workspace, listed or not.",
+        "- Each rule is the unit rule (conditions, mode PRICE or MARGIN, priority, isActive) plus `override`: { enabled, pricePerUnitOverride, marginOverride } or null.",
+        "- Needs the Unit rules feature; a locked feature is a 403 naming UNIT_RULES. An unknown customer is a 404."
+      ].join("\n"),
+      inputSchema: { customerId, externalId },
+      annotations: { readOnlyHint: true, openWorldHint: true }
+    },
+    async (args) => {
+      try {
+        const customer = customerRef(args);
+        if (typeof customer === "string") return errorResult(customer);
+        const rules = await cnk.customerRuleOverrides.unit.list(customer);
+        return jsonResult({ count: rules.length, rules });
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+  server.registerTool(
+    "clocknext_set_customer_unit_rule_override",
+    {
+      title: "Clocknext: set a customer's unit rule override",
+      description: [
+        "Turn a unit rule off for one customer, or change what it charges them. Only this customer is affected; the rule and every other customer stay as they are.",
+        "",
+        "Rules:",
+        `- ${TWO_IDS}`,
+        "- enabled: false turns the rule off for this customer only (the next matching rule, or the unit's own price, applies to them); it is not the rule's own isActive, which clocknext_update_unit_rule changes for everyone.",
+        "- A PRICE rule takes pricePerUnitOverride (USD per unit, 0 to 1,000,000; 0 makes it free). A MARGIN rule takes marginOverride (percent on the unit's provider cost per unit, -100 to 1,000,000,000). A value of the other mode is refused (400): read the rule's mode with clocknext_list_customer_unit_rules first.",
+        "- enabled: true with no value is a reset: the customer's override is removed. Setting again replaces the earlier override, so it is safe to repeat.",
+        "- Works on any rule of the workspace, held by the customer or not.",
+        "- It changes what the customer pays on the next signal. Tell the user which customer and rule, and what it will charge.",
+        "- Needs the Unit rules feature (403 naming UNIT_RULES). An unknown customer or rule is a 404.",
+        "- The answer is { updated: true, rule }: the rule as the customer has it now."
+      ].join("\n"),
+      inputSchema: {
+        customerId,
+        externalId,
+        ruleId: ruleId("clocknext_list_customer_unit_rules"),
+        enabled,
+        pricePerUnitOverride: external_exports.number().min(0).max(1e6).optional().describe("PRICE rule only: USD per unit to charge this customer instead, 0 to 1,000,000 (decimals allowed)."),
+        marginOverride: external_exports.number().min(-100).max(1e9).optional().describe("MARGIN rule only: the margin in percent for this customer instead, -100 to 1,000,000,000.")
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true }
+    },
+    async (args) => {
+      try {
+        const { customerId: cid, externalId: ext, ruleId: rid, ...body } = args;
+        const customer = customerRef({ customerId: cid, externalId: ext });
+        if (typeof customer === "string") return errorResult(customer);
+        const rule = await cnk.customerRuleOverrides.unit.set(customer, rid, sentOnly3(body));
+        return jsonResult({ updated: true, rule });
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+  server.registerTool(
+    "clocknext_reset_customer_unit_rule_override",
+    {
+      title: "Clocknext: reset a customer's unit rule override",
+      description: [
+        "Put a unit rule back to its own values for one customer: removes their override, whether it turned the rule off or changed what it charges.",
+        "",
+        "Rules:",
+        `- ${TWO_IDS}`,
+        "- The rule itself and every other customer are not changed.",
+        "- Safe to repeat: when the customer has no override there is nothing to reset and it still succeeds.",
+        "- Needs the Unit rules feature (403 naming UNIT_RULES). An unknown customer or rule is a 404.",
+        "- The answer is { reset: true, rule }, with `override` null."
+      ].join("\n"),
+      inputSchema: { customerId, externalId, ruleId: ruleId("clocknext_list_customer_unit_rules") },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true }
+    },
+    async (args) => {
+      try {
+        const customer = customerRef(args);
+        if (typeof customer === "string") return errorResult(customer);
+        const rule = await cnk.customerRuleOverrides.unit.reset(customer, args.ruleId);
+        return jsonResult({ reset: true, rule });
       } catch (err) {
         return errorResult(errMsg(err));
       }
@@ -23725,7 +23970,7 @@ function registerWriteEnv(server) {
 // src/index.ts
 async function main() {
   const cnk = makeClient();
-  const server = new McpServer({ name: "clocknext", version: "0.20.0" });
+  const server = new McpServer({ name: "clocknext", version: "0.21.0" });
   registerWhoami(server, cnk);
   registerListModels(server, cnk);
   registerSearchDocs(server);
@@ -23734,6 +23979,7 @@ async function main() {
   registerCompositeTools(server, cnk);
   registerCreditRuleTools(server, cnk);
   registerUnitRuleTools(server, cnk);
+  registerCustomerRuleOverrideTools(server, cnk);
   registerCustomerEntitlementTools(server, cnk);
   registerCustomerTools(server, cnk);
   registerSignalTools(server, cnk);

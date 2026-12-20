@@ -6,6 +6,7 @@ import { registerCatalogueTools } from "./tools/catalogue";
 import { registerCompositeTools } from "./tools/composites";
 import { registerCreditRuleTools } from "./tools/credit-rules";
 import { registerUnitRuleTools } from "./tools/unit-rules";
+import { registerCustomerRuleOverrideTools } from "./tools/customer-rule-overrides";
 import { registerCustomerEntitlementTools } from "./tools/customer-entitlements";
 import { registerCustomerTools } from "./tools/customers";
 import { registerGetDoc } from "./tools/get-doc";
@@ -26,7 +27,7 @@ import { registerWriteEnv } from "./tools/write-env";
 async function main(): Promise<void> {
   const cnk = makeClient(); // throws with a clear message if the key is missing
 
-  const server = new McpServer({ name: "clocknext", version: "0.20.0" });
+  const server = new McpServer({ name: "clocknext", version: "0.21.0" });
 
   registerWhoami(server, cnk);
   registerListModels(server, cnk);
@@ -36,6 +37,7 @@ async function main(): Promise<void> {
   registerCompositeTools(server, cnk); // list/get/create/update/archive composites (no delete on the public API)
   registerCreditRuleTools(server, cnk); // list/get/create/update a credit's rules (no delete on the public API)
   registerUnitRuleTools(server, cnk); // list/get/create/update a unit's rules (no delete on the public API)
+  registerCustomerRuleOverrideTools(server, cnk); // list / set / reset one customer's credit and unit rule overrides, by customerId or externalId
   registerCustomerEntitlementTools(server, cnk); // give a private credit/outcome/unit/composite to one customer, and remove it
   registerCustomerTools(server, cnk); // customers, purchases, bulk import
   registerSignalTools(server, cnk); // list the Signal Log and query groups of it (SE-561); never sends a signal
