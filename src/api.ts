@@ -53,10 +53,19 @@ export class ClocknextError extends Error {
   readonly usedBy?: BlockingItem[];
   /** 409 `INCLUDES_ARCHIVED_ENTITLEMENT`: every archived entitlement that the plan, package or composite includes. */
   readonly archivedEntitlements?: BlockingItem[];
+  /** 409 of a bulk retry (SE-704): the job of this customer that still runs. */
+  readonly job?: { id: string; status: string };
 
   constructor(
     message: string,
-    opts: { status?: number; retryable?: boolean; code?: string; usedBy?: BlockingItem[]; archivedEntitlements?: BlockingItem[] } = {},
+    opts: {
+      status?: number;
+      retryable?: boolean;
+      code?: string;
+      usedBy?: BlockingItem[];
+      archivedEntitlements?: BlockingItem[];
+      job?: { id: string; status: string };
+    } = {},
   ) {
     super(message);
     this.name = new.target.name;
@@ -65,6 +74,7 @@ export class ClocknextError extends Error {
     this.code = opts.code;
     this.usedBy = opts.usedBy;
     this.archivedEntitlements = opts.archivedEntitlements;
+    this.job = opts.job;
     // Keep `instanceof` working after transpiling.
     Object.setPrototypeOf(this, new.target.prototype);
   }
@@ -128,7 +138,13 @@ function errorFromResponse(
   status: number,
   message: string,
   retryAfterMs: number | undefined,
-  lock: { code?: string; feature?: string; usedBy?: BlockingItem[]; archivedEntitlements?: BlockingItem[] } = {},
+  lock: {
+    code?: string;
+    feature?: string;
+    usedBy?: BlockingItem[];
+    archivedEntitlements?: BlockingItem[];
+    job?: { id: string; status: string };
+  } = {},
 ): ClocknextError {
   const text = message || `Request failed with status ${status}.`;
 
@@ -160,6 +176,7 @@ function errorFromResponse(
       code: lock.code,
       usedBy: lock.usedBy,
       archivedEntitlements: lock.archivedEntitlements,
+      job: lock.job,
     });
   }
   if (status === 422) {
@@ -271,6 +288,14 @@ export interface SignalListParams {
   cursor?: string;
 }
 
+/** Body of `POST /api/v1/signal/retry/bulk` (SE-704). customerId or externalId; `filters` takes type, from, to,
+ *  agentKey and custom.<key>. */
+export interface SignalRetryBulkInput {
+  customerId?: string;
+  externalId?: string;
+  filters?: Record<string, string>;
+}
+
 /** A field `POST /api/v1/signal/query` can aggregate. */
 export type SignalQueryField =
   | "signals"
@@ -323,6 +348,12 @@ function activeQuery(params: { active?: boolean }): Record<string, string | unde
     return { active: undefined };
   }
   return { active: String(params.active) };
+}
+
+/** `result.job` of a bulk retry 409 (SE-704), when it has an id and a status. */
+function runningJob(value: unknown): { id: string; status: string } | undefined {
+  const job = value as { id?: unknown; status?: unknown } | null | undefined;
+  return typeof job?.id === "string" && typeof job.status === "string" ? { id: job.id, status: job.status } : undefined;
 }
 
 function idPath(base: string, id: string): string {
@@ -445,7 +476,9 @@ export class ClocknextApi {
       const message = detail?.message ?? `Request failed with status ${response.status}.`;
       // A locked feature names itself in `result.feature` and in the
       // X-Feature-Locked header (SE-61).
-      const result = body.result as { feature?: unknown; usedBy?: unknown; archivedEntitlements?: unknown } | undefined;
+      const result = body.result as
+        | { feature?: unknown; usedBy?: unknown; archivedEntitlements?: unknown; job?: unknown }
+        | undefined;
       const feature =
         typeof result?.feature === "string"
           ? result.feature
@@ -455,6 +488,7 @@ export class ClocknextApi {
         feature,
         usedBy: blockingItems(result?.usedBy),
         archivedEntitlements: blockingItems(result?.archivedEntitlements),
+        job: runningJob(result?.job),
       });
     }
 
@@ -836,6 +870,15 @@ export class ClocknextApi {
      */
     query: (input: SignalQueryInput = {}): Promise<unknown> =>
       this.request({ method: "POST", path: "/api/v1/signal/query", body: input, replaySafe: true }),
+    /**
+     * `POST /api/v1/signal/retry/bulk` — send every pending signal of one customer again, in the background (SE-704).
+     * Returns the API's `{ job }` as is. Not retried: a second call is a 409 while the first job runs.
+     */
+    retryBulk: (input: SignalRetryBulkInput): Promise<unknown> =>
+      this.request({ method: "POST", path: "/api/v1/signal/retry/bulk", body: input }),
+    /** `GET /api/v1/signal/retry/bulk/:jobId` — one bulk retry job with its counts. Returns `{ job }` as is. */
+    getRetryBulkJob: (jobId: string): Promise<unknown> =>
+      this.request({ method: "GET", path: idPath("/api/v1/signal/retry/bulk", jobId) }),
   };
 
   // --- Purchases -------------------------------------------------------------

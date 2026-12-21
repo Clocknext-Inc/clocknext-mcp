@@ -28,7 +28,9 @@ export function errMsg(err: unknown): string {
     const blocking = list
       ? ` [code: ${err.code}; ${err.usedBy ? "usedBy" : "archivedEntitlements"}: ${list.map((i) => `${i.type} "${i.name}" (${i.id})`).join(", ")}]`
       : "";
-    return `Clocknext ${err.constructor.name}${err.status ? ` (${err.status})` : ""}: ${err.message}${feature}${blocking}`;
+    // A bulk retry refused because one still runs (SE-704) names that job, so the agent can read it.
+    const job = err.job ? ` [running job: ${err.job.id} (${err.job.status})]` : "";
+    return `Clocknext ${err.constructor.name}${err.status ? ` (${err.status})` : ""}: ${err.message}${feature}${blocking}${job}`;
   }
   return err instanceof Error ? err.message : String(err);
 }
