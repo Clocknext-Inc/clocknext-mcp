@@ -249,6 +249,8 @@ No manual config, no env vars, nothing to build.
 | `clocknext_get_customer_balances` | A customer's current wallet / credit / outcome / unit balances. |
 | `clocknext_get_customer_plan` | A customer's current active plan (from their purchase). |
 | `clocknext_list_signals` | Read the Signal Log; filter by custom fields. Read only. |
+| `clocknext_retry_pending_signals` | Send every pending signal of one customer again, in the background (filters: type, received days, agentKey, `custom.<key>`). Records no new signal. Answers a job. |
+| `clocknext_get_signal_retry_job` | Read a bulk retry job: status and counts (matched, sent, success, pending, rejected, waiting). Read only. |
 | `clocknext_query_signals` | Totals per group of Success signals (`groupBy` customer, model, `custom.<key>`, …) with `fields` as SUM / AVG / MIN / MAX; filter by custom fields. Read only. |
 
 Plus catalogue CRUD (`create_plan` / `create_credit` / `create_outcome` /

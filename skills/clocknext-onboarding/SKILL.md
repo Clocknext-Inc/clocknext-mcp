@@ -111,6 +111,9 @@ independent decisions. Because the turn protocol still forbids two writes in one
 S19 execute its customer and subscription phases in separate turns; the S18 transition question
 only sequences the already-approved transaction and never expands its target or creates a new
 money gate. Real usage is always a separate `REAL_USAGE_SIGNAL` pending action at Gate 2.
+`clocknext_retry_pending_signals` bills the pending usage it sends again, so it is a money action
+too: it needs its own pending action naming the one customer and the filters, approved like any
+other write. `clocknext_get_signal_retry_job` only reads.
 
 Authorization rules (MUST):
 - **An answer authorizes ONLY the state the immediately preceding question was about.**
