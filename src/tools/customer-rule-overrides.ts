@@ -29,7 +29,7 @@ const ruleId = (list: string) => z.string().min(1).describe(`The rule's id (from
 const enabled = z
   .boolean()
   .describe(
-    "false turns the rule off for this customer only: the next matching rule applies to them, and the rule's own isActive is not changed. true keeps it on; with no value it is the same as a reset.",
+    "false turns the rule off for this customer only: the next matching rule applies to them, and the rule's own isActive is not changed. true turns it on for this customer, also when the rule is Disabled by default (enableByDefault false). The state the rule has by default, sent with no value, is the same as a reset: no override is kept.",
   );
 
 /** Names the customer, or says why it cannot be done. */
@@ -62,7 +62,7 @@ export function registerCustomerRuleOverrideTools(server: McpServer, cnk: Clockn
         "Rules:",
         `- ${TWO_IDS}`,
         "- Only rules of credits the customer holds are listed (a private credit only for its holder). A customer on a plan that bills in arrears may hold no credit yet, and then the list is empty. Setting an override works on any rule of the workspace, listed or not.",
-        "- Each rule is the credit rule (conditions, mode CREDIT or MARGIN, priority, isActive) plus `override`: { enabled, creditsOverride, marginOverride } or null.",
+        "- Each rule is the credit rule (conditions, mode CREDIT or MARGIN, priority, isActive, enableByDefault) plus `override`: { enabled, creditsOverride, marginOverride } or null, and `enabled`: the state that counts for this customer (the override's enabled, else the rule's enableByDefault).",
         "- Needs the Credit rules feature; a locked feature is a 403 naming CREDIT_RULES. An unknown customer is a 404.",
       ].join("\n"),
       inputSchema: { customerId, externalId },
@@ -91,11 +91,11 @@ export function registerCustomerRuleOverrideTools(server: McpServer, cnk: Clockn
         `- ${TWO_IDS}`,
         "- enabled: false turns the rule off for this customer only (the next matching rule applies to them); it is not the rule's own isActive, which clocknext_update_credit_rule changes for everyone.",
         "- A CREDIT rule takes creditsOverride (0 or more credits). A MARGIN rule takes marginOverride (percent, -100 to 1,000,000,000). A value of the other mode is refused (400): read the rule's mode with clocknext_list_customer_credit_rules first.",
-        "- enabled: true with no value is a reset: the customer's override is removed. Setting again replaces the earlier override, so it is safe to repeat.",
+        "- enabled: true turns the rule on for this customer; on a rule that is Disabled by default (enableByDefault false) that is a real override and stays. The state the rule has by default (enableByDefault), sent with no value, is a reset: the override is removed. Setting again replaces the earlier override, so it is safe to repeat.",
         "- Works on any rule of the workspace, held by the customer or not.",
         "- It changes what the customer pays on the next signal. Tell the user which customer and rule, and what it will charge.",
         "- Needs the Credit rules feature (403 naming CREDIT_RULES). An unknown customer or rule is a 404.",
-        "- The answer is { updated: true, rule }: the rule as the customer has it now.",
+        "- The answer is { updated: true, rule }: the rule as the customer has it now, with `override` and `enabled`.",
       ].join("\n"),
       inputSchema: {
         customerId,
@@ -134,14 +134,14 @@ export function registerCustomerRuleOverrideTools(server: McpServer, cnk: Clockn
     {
       title: "Clocknext: reset a customer's credit rule override",
       description: [
-        "Put a credit rule back to its own values for one customer: removes their override, whether it turned the rule off or changed what it charges.",
+        "Put a credit rule back to its own values for one customer: removes their override, whether it turned the rule off or on or changed what it charges. The customer then follows the rule's default status (enableByDefault) again.",
         "",
         "Rules:",
         `- ${TWO_IDS}`,
         "- The rule itself and every other customer are not changed.",
         "- Safe to repeat: when the customer has no override there is nothing to reset and it still succeeds.",
         "- Needs the Credit rules feature (403 naming CREDIT_RULES). An unknown customer or rule is a 404.",
-        "- The answer is { reset: true, rule }, with `override` null.",
+        "- The answer is { reset: true, rule }, with `override` null and `enabled` back to the rule's enableByDefault.",
       ].join("\n"),
       inputSchema: { customerId, externalId, ruleId: ruleId("clocknext_list_customer_credit_rules") },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
@@ -170,7 +170,7 @@ export function registerCustomerRuleOverrideTools(server: McpServer, cnk: Clockn
         "Rules:",
         `- ${TWO_IDS}`,
         "- Only rules of units on the customer's subscription are listed (a private unit only for its holder). Setting an override works on any rule of the workspace, listed or not.",
-        "- Each rule is the unit rule (conditions, mode PRICE or MARGIN, priority, isActive) plus `override`: { enabled, pricePerUnitOverride, marginOverride } or null.",
+        "- Each rule is the unit rule (conditions, mode PRICE or MARGIN, priority, isActive, enableByDefault) plus `override`: { enabled, pricePerUnitOverride, marginOverride } or null, and `enabled`: the state that counts for this customer (the override's enabled, else the rule's enableByDefault).",
         "- Needs the Unit rules feature; a locked feature is a 403 naming UNIT_RULES. An unknown customer is a 404.",
       ].join("\n"),
       inputSchema: { customerId, externalId },
@@ -199,11 +199,11 @@ export function registerCustomerRuleOverrideTools(server: McpServer, cnk: Clockn
         `- ${TWO_IDS}`,
         "- enabled: false turns the rule off for this customer only (the next matching rule, or the unit's own price, applies to them); it is not the rule's own isActive, which clocknext_update_unit_rule changes for everyone.",
         "- A PRICE rule takes pricePerUnitOverride (USD per unit, 0 to 1,000,000; 0 makes it free). A MARGIN rule takes marginOverride (percent on the unit's provider cost per unit, -100 to 1,000,000,000). A value of the other mode is refused (400): read the rule's mode with clocknext_list_customer_unit_rules first.",
-        "- enabled: true with no value is a reset: the customer's override is removed. Setting again replaces the earlier override, so it is safe to repeat.",
+        "- enabled: true turns the rule on for this customer; on a rule that is Disabled by default (enableByDefault false) that is a real override and stays. The state the rule has by default (enableByDefault), sent with no value, is a reset: the override is removed. Setting again replaces the earlier override, so it is safe to repeat.",
         "- Works on any rule of the workspace, held by the customer or not.",
         "- It changes what the customer pays on the next signal. Tell the user which customer and rule, and what it will charge.",
         "- Needs the Unit rules feature (403 naming UNIT_RULES). An unknown customer or rule is a 404.",
-        "- The answer is { updated: true, rule }: the rule as the customer has it now.",
+        "- The answer is { updated: true, rule }: the rule as the customer has it now, with `override` and `enabled`.",
       ].join("\n"),
       inputSchema: {
         customerId,
@@ -243,14 +243,14 @@ export function registerCustomerRuleOverrideTools(server: McpServer, cnk: Clockn
     {
       title: "Clocknext: reset a customer's unit rule override",
       description: [
-        "Put a unit rule back to its own values for one customer: removes their override, whether it turned the rule off or changed what it charges.",
+        "Put a unit rule back to its own values for one customer: removes their override, whether it turned the rule off or on or changed what it charges. The customer then follows the rule's default status (enableByDefault) again.",
         "",
         "Rules:",
         `- ${TWO_IDS}`,
         "- The rule itself and every other customer are not changed.",
         "- Safe to repeat: when the customer has no override there is nothing to reset and it still succeeds.",
         "- Needs the Unit rules feature (403 naming UNIT_RULES). An unknown customer or rule is a 404.",
-        "- The answer is { reset: true, rule }, with `override` null.",
+        "- The answer is { reset: true, rule }, with `override` null and `enabled` back to the rule's enableByDefault.",
       ].join("\n"),
       inputSchema: { customerId, externalId, ruleId: ruleId("clocknext_list_customer_unit_rules") },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },

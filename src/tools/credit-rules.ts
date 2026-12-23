@@ -66,6 +66,12 @@ const ruleFields = {
     .optional()
     .describe("CREDIT only (required there): the credits charged per matching signal, 0 or more."),
   isActive: z.boolean().optional().describe("Default true. false turns the rule off without deleting it."),
+  enableByDefault: z
+    .boolean()
+    .optional()
+    .describe(
+      "Default true: the rule is Enabled for every customer that has no override of its own. false makes it Disabled by default: it applies to no customer until you turn it on for one (clocknext_set_customer_credit_rule_override with enabled: true). isActive still switches the rule off for everyone.",
+    ),
   priority: z
     .number()
     .int()
@@ -92,7 +98,7 @@ export function registerCreditRuleTools(server: McpServer, cnk: ClocknextApi): v
     {
       title: "Clocknext: list credit rules",
       description: [
-        "List a credit's rules in priority order (1 runs first). Each rule has its conditions, its mode (MARGIN with marginPercent, or CREDIT with creditsValue) and isActive.",
+        "List a credit's rules in priority order (1 runs first). Each rule has its conditions, its mode (MARGIN with marginPercent, or CREDIT with creditsValue), isActive and enableByDefault (the status customers with no override get: true Enabled, false Disabled).",
         "",
         "Rules:",
         "- The first ACTIVE rule whose conditions match a signal sets that signal's price; a signal no rule matches is priced by the credit itself.",
@@ -116,7 +122,7 @@ export function registerCreditRuleTools(server: McpServer, cnk: ClocknextApi): v
     "clocknext_get_credit_rule",
     {
       title: "Clocknext: get credit rule",
-      description: "One rule of a credit, with its conditions and priority (1 runs first).",
+      description: "One rule of a credit, with its conditions, priority (1 runs first), isActive and enableByDefault (true: Enabled by default for customers with no override; false: Disabled).",
       inputSchema: { creditId, ruleId: z.string().min(1).describe("The rule's id (from clocknext_list_credit_rules).") },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
@@ -142,6 +148,7 @@ export function registerCreditRuleTools(server: McpServer, cnk: ClocknextApi): v
         "- A customerId condition takes a customer id of this workspace.",
         "- A custom.<key> condition needs valueType (STRING, NUMBER or BOOLEAN); a built-in field does not.",
         "- Conditions are joined by each one's joiner (AND by default).",
+        "- enableByDefault: true (the default) means the rule is Enabled for every customer that has no override of its own. false makes it Disabled by default: it applies to no customer until you turn it on for one (clocknext_set_customer_credit_rule_override with enabled: true). isActive is the master switch: an inactive rule applies to nobody.",
         "- The same conditions as another rule of the credit are refused (409 CREDIT_RULE_DUPLICATE): change that rule with clocknext_update_credit_rule instead.",
         "- It takes effect on the next signal. Tell the user which signals it reprices.",
       ].join("\n"),
@@ -168,7 +175,8 @@ export function registerCreditRuleTools(server: McpServer, cnk: ClocknextApi): v
         "Rules:",
         "- `conditions`, if sent, replaces the whole list: re-send every condition you want to keep (read them with clocknext_get_credit_rule).",
         "- priority: a number moves the rule there and the rules in between shift one place; null or left out keeps its place. The answer has the rule and `moved` (the other rules whose priority changed).",
-        "- isActive: false turns the rule off, true turns it back on. There is no delete.",
+        "- isActive: false turns the rule off for everyone, true turns it back on. There is no delete.",
+        "- enableByDefault: changes the rule's default status for customers with no override. It is not retroactive: a customer that already has the credit on an active plan (a free or on-hold plan counts), through a package or as a private credit keeps the state it has now; every other customer follows the new value, also one that buys the plan later.",
         "- Switching mode needs the new mode's value (marginPercent for MARGIN, creditsValue for CREDIT).",
       ].join("\n"),
       inputSchema: {
@@ -180,6 +188,9 @@ export function registerCreditRuleTools(server: McpServer, cnk: ClocknextApi): v
         marginPercent: ruleFields.marginPercent,
         creditsValue: ruleFields.creditsValue,
         isActive: ruleFields.isActive,
+        enableByDefault: ruleFields.enableByDefault.describe(
+          "true Enables, false Disables the rule by default for customers with no override. Not retroactive: a customer that has the credit on an active plan, through a package or as a private credit keeps the state it has now; every other customer follows the new value.",
+        ),
         priority: ruleFields.priority.describe(
           "1 runs first. A number moves the rule there; null or left out keeps its place.",
         ),

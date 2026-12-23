@@ -22860,6 +22860,9 @@ var ruleFields = {
   marginPercent: external_exports.number().nullable().optional().describe("MARGIN only (required there): the margin in percent, -100 or more."),
   creditsValue: external_exports.number().nullable().optional().describe("CREDIT only (required there): the credits charged per matching signal, 0 or more."),
   isActive: external_exports.boolean().optional().describe("Default true. false turns the rule off without deleting it."),
+  enableByDefault: external_exports.boolean().optional().describe(
+    "Default true: the rule is Enabled for every customer that has no override of its own. false makes it Disabled by default: it applies to no customer until you turn it on for one (clocknext_set_customer_credit_rule_override with enabled: true). isActive still switches the rule off for everyone."
+  ),
   priority: external_exports.number().int().min(1).nullable().optional().describe(
     "1 runs first. A number puts the rule there and the rules from there on move down one (they come back in `moved`). Left out, null or past the end: last."
   ),
@@ -22874,7 +22877,7 @@ function registerCreditRuleTools(server, cnk) {
     {
       title: "Clocknext: list credit rules",
       description: [
-        "List a credit's rules in priority order (1 runs first). Each rule has its conditions, its mode (MARGIN with marginPercent, or CREDIT with creditsValue) and isActive.",
+        "List a credit's rules in priority order (1 runs first). Each rule has its conditions, its mode (MARGIN with marginPercent, or CREDIT with creditsValue), isActive and enableByDefault (the status customers with no override get: true Enabled, false Disabled).",
         "",
         "Rules:",
         "- The first ACTIVE rule whose conditions match a signal sets that signal's price; a signal no rule matches is priced by the credit itself.",
@@ -22897,7 +22900,7 @@ function registerCreditRuleTools(server, cnk) {
     "clocknext_get_credit_rule",
     {
       title: "Clocknext: get credit rule",
-      description: "One rule of a credit, with its conditions and priority (1 runs first).",
+      description: "One rule of a credit, with its conditions, priority (1 runs first), isActive and enableByDefault (true: Enabled by default for customers with no override; false: Disabled).",
       inputSchema: { creditId, ruleId: external_exports.string().min(1).describe("The rule's id (from clocknext_list_credit_rules).") },
       annotations: { readOnlyHint: true, openWorldHint: true }
     },
@@ -22922,6 +22925,7 @@ function registerCreditRuleTools(server, cnk) {
         "- A customerId condition takes a customer id of this workspace.",
         "- A custom.<key> condition needs valueType (STRING, NUMBER or BOOLEAN); a built-in field does not.",
         "- Conditions are joined by each one's joiner (AND by default).",
+        "- enableByDefault: true (the default) means the rule is Enabled for every customer that has no override of its own. false makes it Disabled by default: it applies to no customer until you turn it on for one (clocknext_set_customer_credit_rule_override with enabled: true). isActive is the master switch: an inactive rule applies to nobody.",
         "- The same conditions as another rule of the credit are refused (409 CREDIT_RULE_DUPLICATE): change that rule with clocknext_update_credit_rule instead.",
         "- It takes effect on the next signal. Tell the user which signals it reprices."
       ].join("\n"),
@@ -22947,7 +22951,8 @@ function registerCreditRuleTools(server, cnk) {
         "Rules:",
         "- `conditions`, if sent, replaces the whole list: re-send every condition you want to keep (read them with clocknext_get_credit_rule).",
         "- priority: a number moves the rule there and the rules in between shift one place; null or left out keeps its place. The answer has the rule and `moved` (the other rules whose priority changed).",
-        "- isActive: false turns the rule off, true turns it back on. There is no delete.",
+        "- isActive: false turns the rule off for everyone, true turns it back on. There is no delete.",
+        "- enableByDefault: changes the rule's default status for customers with no override. It is not retroactive: a customer that already has the credit on an active plan (a free or on-hold plan counts), through a package or as a private credit keeps the state it has now; every other customer follows the new value, also one that buys the plan later.",
         "- Switching mode needs the new mode's value (marginPercent for MARGIN, creditsValue for CREDIT)."
       ].join("\n"),
       inputSchema: {
@@ -22959,6 +22964,9 @@ function registerCreditRuleTools(server, cnk) {
         marginPercent: ruleFields.marginPercent,
         creditsValue: ruleFields.creditsValue,
         isActive: ruleFields.isActive,
+        enableByDefault: ruleFields.enableByDefault.describe(
+          "true Enables, false Disables the rule by default for customers with no override. Not retroactive: a customer that has the credit on an active plan, through a package or as a private credit keeps the state it has now; every other customer follows the new value."
+        ),
         priority: ruleFields.priority.describe(
           "1 runs first. A number moves the rule there; null or left out keeps its place."
         ),
@@ -23013,6 +23021,9 @@ var ruleFields2 = {
   pricePerUnit: pricePerUnit.optional().describe(`PRICE rule only (needed for it). ${pricePerUnit.description}`),
   marginPercent: marginPercent.optional(),
   isActive: external_exports.boolean().optional().describe("Default true. false turns the rule off without deleting it."),
+  enableByDefault: external_exports.boolean().optional().describe(
+    "Default true: the rule is Enabled for every customer that has no override of its own. false makes it Disabled by default: it applies to no customer until you turn it on for one (clocknext_set_customer_unit_rule_override with enabled: true). isActive still switches the rule off for everyone."
+  ),
   priority: external_exports.number().int().min(1).nullable().optional().describe(
     "1 runs first. A number puts the rule there and the rules from there on move down one (they come back in `moved`). Left out, null or past the end: last."
   ),
@@ -23038,7 +23049,7 @@ function registerUnitRuleTools(server, cnk) {
     {
       title: "Clocknext: list unit rules",
       description: [
-        "List a unit's rules in priority order (1 runs first). Each rule has its conditions, its mode (PRICE or MARGIN), its pricePerUnit (null on a MARGIN rule), its marginPercent (null on a PRICE rule) and isActive.",
+        "List a unit's rules in priority order (1 runs first). Each rule has its conditions, its mode (PRICE or MARGIN), its pricePerUnit (null on a MARGIN rule), its marginPercent (null on a PRICE rule), isActive and enableByDefault (the status customers with no override get: true Enabled, false Disabled).",
         "",
         "Rules:",
         "- The first ACTIVE rule whose conditions match a unit signal charges its units at the rule's price instead of the unit's price: pricePerUnit (PRICE) or the unit's basePrice \xD7 (1 + marginPercent / 100) (MARGIN). Only one rule applies. A signal no rule matches is priced on the unit. The quantity is never changed.",
@@ -23060,7 +23071,7 @@ function registerUnitRuleTools(server, cnk) {
     "clocknext_get_unit_rule",
     {
       title: "Clocknext: get unit rule",
-      description: "One rule of a unit, with its conditions, mode (PRICE or MARGIN), pricePerUnit or marginPercent (the other is null) and priority (1 runs first).",
+      description: "One rule of a unit, with its conditions, mode (PRICE or MARGIN), pricePerUnit or marginPercent (the other is null), priority (1 runs first), isActive and enableByDefault (true: Enabled by default for customers with no override; false: Disabled).",
       inputSchema: { unitId, ruleId: external_exports.string().min(1).describe("The rule's id (from clocknext_list_unit_rules).") },
       annotations: { readOnlyHint: true, openWorldHint: true }
     },
@@ -23086,6 +23097,7 @@ function registerUnitRuleTools(server, cnk) {
         "- It changes what the customer pays on a metered (arrear) plan line. On an advance line the units are already paid for: it changes only the signal's recorded cost.",
         "- priority: 1 runs first. A number inserts the rule there and moves the rules from there on down one; left out puts it last. The answer has the new rule and `moved` (the other rules whose priority changed).",
         "- Conditions read quantity, customerId (a customer id of this workspace) or custom.<key> (needs valueType). They are joined by each one's joiner (AND by default).",
+        "- enableByDefault: true (the default) means the rule is Enabled for every customer that has no override of its own. false makes it Disabled by default: it applies to no customer until you turn it on for one (clocknext_set_customer_unit_rule_override with enabled: true). isActive is the master switch: an inactive rule applies to nobody.",
         "- The same conditions as another rule of the unit are refused (409 UNIT_RULE_DUPLICATE): change that rule with clocknext_update_unit_rule instead.",
         "- It takes effect on the next signal. Tell the user which signals it changes and what they will cost."
       ].join("\n"),
@@ -23113,7 +23125,8 @@ function registerUnitRuleTools(server, cnk) {
         "Rules:",
         "- `conditions`, if sent, replaces the whole list: re-send every condition you want to keep (read them with clocknext_get_unit_rule).",
         "- priority: a number moves the rule there and the rules in between shift one place; null or left out keeps its place. The answer has the rule and `moved` (the other rules whose priority changed).",
-        "- isActive: false turns the rule off, true turns it back on. There is no delete.",
+        "- isActive: false turns the rule off for everyone, true turns it back on. There is no delete.",
+        "- enableByDefault: changes the rule's default status for customers with no override. It is not retroactive: a customer that already has the unit on an active plan (a free or on-hold plan counts), through a package or as a private unit keeps the state it has now; every other customer follows the new value, also one that buys the plan later.",
         "- mode: a new mode drops the old mode's value, so send the new mode's value with it ({ mode: 'MARGIN', marginPercent: 25 } or { mode: 'PRICE', pricePerUnit: 0.2 }). A MARGIN rule needs a unit whose basePrice is above 0."
       ].join("\n"),
       inputSchema: {
@@ -23125,6 +23138,9 @@ function registerUnitRuleTools(server, cnk) {
         pricePerUnit: pricePerUnit.optional().describe(`PRICE rule. ${pricePerUnit.description}`),
         marginPercent: marginPercent.optional(),
         isActive: ruleFields2.isActive,
+        enableByDefault: ruleFields2.enableByDefault.describe(
+          "true Enables, false Disables the rule by default for customers with no override. Not retroactive: a customer that has the unit on an active plan, through a package or as a private unit keeps the state it has now; every other customer follows the new value."
+        ),
         priority: ruleFields2.priority.describe("1 runs first. A number moves the rule there; null or left out keeps its place."),
         conditions: ruleFields2.conditions.optional()
       },
@@ -23150,7 +23166,7 @@ var customerId = external_exports.string().min(1).optional().describe("The custo
 var externalId = external_exports.string().min(1).optional().describe("The id your own product gave the customer. Send this or customerId, not both.");
 var ruleId = (list) => external_exports.string().min(1).describe(`The rule's id (from ${list}).`);
 var enabled = external_exports.boolean().describe(
-  "false turns the rule off for this customer only: the next matching rule applies to them, and the rule's own isActive is not changed. true keeps it on; with no value it is the same as a reset."
+  "false turns the rule off for this customer only: the next matching rule applies to them, and the rule's own isActive is not changed. true turns it on for this customer, also when the rule is Disabled by default (enableByDefault false). The state the rule has by default, sent with no value, is the same as a reset: no override is kept."
 );
 function customerRef(args) {
   const hasId = args.customerId !== void 0;
@@ -23175,7 +23191,7 @@ function registerCustomerRuleOverrideTools(server, cnk) {
         "Rules:",
         `- ${TWO_IDS}`,
         "- Only rules of credits the customer holds are listed (a private credit only for its holder). A customer on a plan that bills in arrears may hold no credit yet, and then the list is empty. Setting an override works on any rule of the workspace, listed or not.",
-        "- Each rule is the credit rule (conditions, mode CREDIT or MARGIN, priority, isActive) plus `override`: { enabled, creditsOverride, marginOverride } or null.",
+        "- Each rule is the credit rule (conditions, mode CREDIT or MARGIN, priority, isActive, enableByDefault) plus `override`: { enabled, creditsOverride, marginOverride } or null, and `enabled`: the state that counts for this customer (the override's enabled, else the rule's enableByDefault).",
         "- Needs the Credit rules feature; a locked feature is a 403 naming CREDIT_RULES. An unknown customer is a 404."
       ].join("\n"),
       inputSchema: { customerId, externalId },
@@ -23203,11 +23219,11 @@ function registerCustomerRuleOverrideTools(server, cnk) {
         `- ${TWO_IDS}`,
         "- enabled: false turns the rule off for this customer only (the next matching rule applies to them); it is not the rule's own isActive, which clocknext_update_credit_rule changes for everyone.",
         "- A CREDIT rule takes creditsOverride (0 or more credits). A MARGIN rule takes marginOverride (percent, -100 to 1,000,000,000). A value of the other mode is refused (400): read the rule's mode with clocknext_list_customer_credit_rules first.",
-        "- enabled: true with no value is a reset: the customer's override is removed. Setting again replaces the earlier override, so it is safe to repeat.",
+        "- enabled: true turns the rule on for this customer; on a rule that is Disabled by default (enableByDefault false) that is a real override and stays. The state the rule has by default (enableByDefault), sent with no value, is a reset: the override is removed. Setting again replaces the earlier override, so it is safe to repeat.",
         "- Works on any rule of the workspace, held by the customer or not.",
         "- It changes what the customer pays on the next signal. Tell the user which customer and rule, and what it will charge.",
         "- Needs the Credit rules feature (403 naming CREDIT_RULES). An unknown customer or rule is a 404.",
-        "- The answer is { updated: true, rule }: the rule as the customer has it now."
+        "- The answer is { updated: true, rule }: the rule as the customer has it now, with `override` and `enabled`."
       ].join("\n"),
       inputSchema: {
         customerId,
@@ -23236,14 +23252,14 @@ function registerCustomerRuleOverrideTools(server, cnk) {
     {
       title: "Clocknext: reset a customer's credit rule override",
       description: [
-        "Put a credit rule back to its own values for one customer: removes their override, whether it turned the rule off or changed what it charges.",
+        "Put a credit rule back to its own values for one customer: removes their override, whether it turned the rule off or on or changed what it charges. The customer then follows the rule's default status (enableByDefault) again.",
         "",
         "Rules:",
         `- ${TWO_IDS}`,
         "- The rule itself and every other customer are not changed.",
         "- Safe to repeat: when the customer has no override there is nothing to reset and it still succeeds.",
         "- Needs the Credit rules feature (403 naming CREDIT_RULES). An unknown customer or rule is a 404.",
-        "- The answer is { reset: true, rule }, with `override` null."
+        "- The answer is { reset: true, rule }, with `override` null and `enabled` back to the rule's enableByDefault."
       ].join("\n"),
       inputSchema: { customerId, externalId, ruleId: ruleId("clocknext_list_customer_credit_rules") },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true }
@@ -23269,7 +23285,7 @@ function registerCustomerRuleOverrideTools(server, cnk) {
         "Rules:",
         `- ${TWO_IDS}`,
         "- Only rules of units on the customer's subscription are listed (a private unit only for its holder). Setting an override works on any rule of the workspace, listed or not.",
-        "- Each rule is the unit rule (conditions, mode PRICE or MARGIN, priority, isActive) plus `override`: { enabled, pricePerUnitOverride, marginOverride } or null.",
+        "- Each rule is the unit rule (conditions, mode PRICE or MARGIN, priority, isActive, enableByDefault) plus `override`: { enabled, pricePerUnitOverride, marginOverride } or null, and `enabled`: the state that counts for this customer (the override's enabled, else the rule's enableByDefault).",
         "- Needs the Unit rules feature; a locked feature is a 403 naming UNIT_RULES. An unknown customer is a 404."
       ].join("\n"),
       inputSchema: { customerId, externalId },
@@ -23297,11 +23313,11 @@ function registerCustomerRuleOverrideTools(server, cnk) {
         `- ${TWO_IDS}`,
         "- enabled: false turns the rule off for this customer only (the next matching rule, or the unit's own price, applies to them); it is not the rule's own isActive, which clocknext_update_unit_rule changes for everyone.",
         "- A PRICE rule takes pricePerUnitOverride (USD per unit, 0 to 1,000,000; 0 makes it free). A MARGIN rule takes marginOverride (percent on the unit's provider cost per unit, -100 to 1,000,000,000). A value of the other mode is refused (400): read the rule's mode with clocknext_list_customer_unit_rules first.",
-        "- enabled: true with no value is a reset: the customer's override is removed. Setting again replaces the earlier override, so it is safe to repeat.",
+        "- enabled: true turns the rule on for this customer; on a rule that is Disabled by default (enableByDefault false) that is a real override and stays. The state the rule has by default (enableByDefault), sent with no value, is a reset: the override is removed. Setting again replaces the earlier override, so it is safe to repeat.",
         "- Works on any rule of the workspace, held by the customer or not.",
         "- It changes what the customer pays on the next signal. Tell the user which customer and rule, and what it will charge.",
         "- Needs the Unit rules feature (403 naming UNIT_RULES). An unknown customer or rule is a 404.",
-        "- The answer is { updated: true, rule }: the rule as the customer has it now."
+        "- The answer is { updated: true, rule }: the rule as the customer has it now, with `override` and `enabled`."
       ].join("\n"),
       inputSchema: {
         customerId,
@@ -23330,14 +23346,14 @@ function registerCustomerRuleOverrideTools(server, cnk) {
     {
       title: "Clocknext: reset a customer's unit rule override",
       description: [
-        "Put a unit rule back to its own values for one customer: removes their override, whether it turned the rule off or changed what it charges.",
+        "Put a unit rule back to its own values for one customer: removes their override, whether it turned the rule off or on or changed what it charges. The customer then follows the rule's default status (enableByDefault) again.",
         "",
         "Rules:",
         `- ${TWO_IDS}`,
         "- The rule itself and every other customer are not changed.",
         "- Safe to repeat: when the customer has no override there is nothing to reset and it still succeeds.",
         "- Needs the Unit rules feature (403 naming UNIT_RULES). An unknown customer or rule is a 404.",
-        "- The answer is { reset: true, rule }, with `override` null."
+        "- The answer is { reset: true, rule }, with `override` null and `enabled` back to the rule's enableByDefault."
       ].join("\n"),
       inputSchema: { customerId, externalId, ruleId: ruleId("clocknext_list_customer_unit_rules") },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true }
@@ -24063,7 +24079,7 @@ function registerWriteEnv(server) {
 // src/index.ts
 async function main() {
   const cnk = makeClient();
-  const server = new McpServer({ name: "clocknext", version: "0.23.0" });
+  const server = new McpServer({ name: "clocknext", version: "0.24.0" });
   registerWhoami(server, cnk);
   registerListModels(server, cnk);
   registerSearchDocs(server);
