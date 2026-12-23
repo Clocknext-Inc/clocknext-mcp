@@ -74,6 +74,12 @@ const ruleFields = {
   pricePerUnit: pricePerUnit.optional().describe(`PRICE rule only (needed for it). ${pricePerUnit.description}`),
   marginPercent: marginPercent.optional(),
   isActive: z.boolean().optional().describe("Default true. false turns the rule off without deleting it."),
+  enableByDefault: z
+    .boolean()
+    .optional()
+    .describe(
+      "Default true: the rule is Enabled for every customer that has no override of its own. false makes it Disabled by default: it applies to no customer until you turn it on for one (clocknext_set_customer_unit_rule_override with enabled: true). isActive still switches the rule off for everyone.",
+    ),
   priority: z
     .number()
     .int()
@@ -113,7 +119,7 @@ export function registerUnitRuleTools(server: McpServer, cnk: ClocknextApi): voi
     {
       title: "Clocknext: list unit rules",
       description: [
-        "List a unit's rules in priority order (1 runs first). Each rule has its conditions, its mode (PRICE or MARGIN), its pricePerUnit (null on a MARGIN rule), its marginPercent (null on a PRICE rule) and isActive.",
+        "List a unit's rules in priority order (1 runs first). Each rule has its conditions, its mode (PRICE or MARGIN), its pricePerUnit (null on a MARGIN rule), its marginPercent (null on a PRICE rule), isActive and enableByDefault (the status customers with no override get: true Enabled, false Disabled).",
         "",
         "Rules:",
         "- The first ACTIVE rule whose conditions match a unit signal charges its units at the rule's price instead of the unit's price: pricePerUnit (PRICE) or the unit's basePrice × (1 + marginPercent / 100) (MARGIN). Only one rule applies. A signal no rule matches is priced on the unit. The quantity is never changed.",
@@ -136,7 +142,7 @@ export function registerUnitRuleTools(server: McpServer, cnk: ClocknextApi): voi
     "clocknext_get_unit_rule",
     {
       title: "Clocknext: get unit rule",
-      description: "One rule of a unit, with its conditions, mode (PRICE or MARGIN), pricePerUnit or marginPercent (the other is null) and priority (1 runs first).",
+      description: "One rule of a unit, with its conditions, mode (PRICE or MARGIN), pricePerUnit or marginPercent (the other is null), priority (1 runs first), isActive and enableByDefault (true: Enabled by default for customers with no override; false: Disabled).",
       inputSchema: { unitId, ruleId: z.string().min(1).describe("The rule's id (from clocknext_list_unit_rules).") },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
@@ -163,6 +169,7 @@ export function registerUnitRuleTools(server: McpServer, cnk: ClocknextApi): voi
         "- It changes what the customer pays on a metered (arrear) plan line. On an advance line the units are already paid for: it changes only the signal's recorded cost.",
         "- priority: 1 runs first. A number inserts the rule there and moves the rules from there on down one; left out puts it last. The answer has the new rule and `moved` (the other rules whose priority changed).",
         "- Conditions read quantity, customerId (a customer id of this workspace) or custom.<key> (needs valueType). They are joined by each one's joiner (AND by default).",
+        "- enableByDefault: true (the default) means the rule is Enabled for every customer that has no override of its own. false makes it Disabled by default: it applies to no customer until you turn it on for one (clocknext_set_customer_unit_rule_override with enabled: true). isActive is the master switch: an inactive rule applies to nobody.",
         "- The same conditions as another rule of the unit are refused (409 UNIT_RULE_DUPLICATE): change that rule with clocknext_update_unit_rule instead.",
         "- It takes effect on the next signal. Tell the user which signals it changes and what they will cost.",
       ].join("\n"),
@@ -191,7 +198,8 @@ export function registerUnitRuleTools(server: McpServer, cnk: ClocknextApi): voi
         "Rules:",
         "- `conditions`, if sent, replaces the whole list: re-send every condition you want to keep (read them with clocknext_get_unit_rule).",
         "- priority: a number moves the rule there and the rules in between shift one place; null or left out keeps its place. The answer has the rule and `moved` (the other rules whose priority changed).",
-        "- isActive: false turns the rule off, true turns it back on. There is no delete.",
+        "- isActive: false turns the rule off for everyone, true turns it back on. There is no delete.",
+        "- enableByDefault: changes the rule's default status for customers with no override. It is not retroactive: a customer that already has the unit on an active plan (a free or on-hold plan counts), through a package or as a private unit keeps the state it has now; every other customer follows the new value, also one that buys the plan later.",
         "- mode: a new mode drops the old mode's value, so send the new mode's value with it ({ mode: 'MARGIN', marginPercent: 25 } or { mode: 'PRICE', pricePerUnit: 0.2 }). A MARGIN rule needs a unit whose basePrice is above 0.",
       ].join("\n"),
       inputSchema: {
@@ -203,6 +211,9 @@ export function registerUnitRuleTools(server: McpServer, cnk: ClocknextApi): voi
         pricePerUnit: pricePerUnit.optional().describe(`PRICE rule. ${pricePerUnit.description}`),
         marginPercent: marginPercent.optional(),
         isActive: ruleFields.isActive,
+        enableByDefault: ruleFields.enableByDefault.describe(
+          "true Enables, false Disables the rule by default for customers with no override. Not retroactive: a customer that has the unit on an active plan, through a package or as a private unit keeps the state it has now; every other customer follows the new value.",
+        ),
         priority: ruleFields.priority.describe("1 runs first. A number moves the rule there; null or left out keeps its place."),
         conditions: ruleFields.conditions.optional(),
       },

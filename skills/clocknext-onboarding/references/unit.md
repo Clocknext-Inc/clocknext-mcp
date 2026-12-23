@@ -107,6 +107,13 @@ delete: turn a rule off with `isActive: false`.
   unit are refused (409) — update that rule instead.
 - **Update is partial**, but `conditions` sent replaces the whole list.
 - A signal that a composite bills still shows the rule, and is not counted on the unit.
+- **Default status.** `enableByDefault` (default `true`) says whether the rule is **Enabled** or
+  **Disabled** for the customers that have no override of their own. `false` applies the rule to no
+  customer until you turn it on for one (`clocknext_set_customer_unit_rule_override` with `enabled: true`); `isActive: false` still
+  turns it off for everyone. Changing `enableByDefault` later is **not retroactive**: a customer that
+  already has the unit on an active plan (a free or on-hold plan counts), through a package or as a
+  private unit keeps the state it has now; every other customer follows the new value, also one
+  that buys the plan later. Say that before you change it on a live unit.
 - It needs the Unit rules feature (a 403 naming `UNIT_RULES` otherwise) and takes effect on the
   next signal. Ask the user before creating one: it changes what their customers pay.
 
@@ -115,14 +122,18 @@ Tools: `clocknext_list_customer_unit_rules`, `clocknext_set_customer_unit_rule_o
 `clocknext_reset_customer_unit_rule_override`. The customer is named by `customerId` (the
 Clocknext id) **or** `externalId` (the id the product gave it), never both.
 
-- **List first.** It shows each rule with the customer's `override` (null: none), for the units on
+- **List first.** It shows each rule with the customer's `override` (null: none) and `enabled` (the state
+  that counts for them: the override's `enabled`, else the rule's `enableByDefault`), for the units on
   the customer's subscription. Setting an override works on any rule of the workspace.
 - **Set.** `enabled: false` skips the rule **for this customer only** (the next matching rule, or
   the unit's own price, applies); it is not the rule's own `isActive`, which changes it for
   everyone. To charge them differently, send the value of the rule's mode: `pricePerUnitOverride`
   (USD, 0 to 1,000,000) on a `PRICE` rule, `marginOverride` (-100 to 1,000,000,000) on a `MARGIN`
-  rule. A value of the other mode is refused (400). `enabled: true` with no value is a reset.
-- **Reset** removes the override and is safe to repeat. The rule and other customers are not changed.
+  rule. A value of the other mode is refused (400). `enabled: true` turns the rule on for this customer; on a
+  rule that is Disabled by default it is a real override that stays. The state the rule has
+  by default (`enableByDefault`), sent with no value, is a reset.
+- **Reset** removes the override and is safe to repeat: the customer follows the rule's default status
+  again. The rule and other customers are not changed.
 - Same feature (403 naming `UNIT_RULES`) and the same care: it changes what that customer pays,
   so say which customer and rule, and ask first.
 
