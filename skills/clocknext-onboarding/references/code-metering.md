@@ -157,6 +157,11 @@ To read them back (both tools are read only):
 
 That answers questions like "which workforce cost the most last month" without touching any code.
 
+When signals stay `PENDING` (for example, they were sent before the customer existed or had a plan), fix the cause,
+then send them all again with `clocknext_retry_pending_signals` (`customerId` or `externalId`, optional `filters`). It
+records no new signal and never counts one twice; only the signals received before the call are retried. It answers a
+job: read it with `clocknext_get_signal_retry_job` until `DONE`, and look at the `counts`.
+
 ## Getting the key into `.env` (the key never enters your context)
 The recipe above reads `process.env.CLOCKNEXT_API_KEY` at runtime — you never need the
 literal key to write the code. To get it into the project, offer the usual choice:

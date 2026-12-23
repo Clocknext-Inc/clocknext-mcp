@@ -21161,6 +21161,8 @@ var ClocknextError = class extends Error {
   usedBy;
   /** 409 `INCLUDES_ARCHIVED_ENTITLEMENT`: every archived entitlement that the plan, package or composite includes. */
   archivedEntitlements;
+  /** 409 of a bulk retry (SE-704): the job of this customer that still runs. */
+  job;
   constructor(message, opts = {}) {
     super(message);
     this.name = new.target.name;
@@ -21169,6 +21171,7 @@ var ClocknextError = class extends Error {
     this.code = opts.code;
     this.usedBy = opts.usedBy;
     this.archivedEntitlements = opts.archivedEntitlements;
+    this.job = opts.job;
     Object.setPrototypeOf(this, new.target.prototype);
   }
 };
@@ -21242,7 +21245,8 @@ function errorFromResponse(status, message, retryAfterMs, lock = {}) {
       retryable: true,
       code: lock.code,
       usedBy: lock.usedBy,
-      archivedEntitlements: lock.archivedEntitlements
+      archivedEntitlements: lock.archivedEntitlements,
+      job: lock.job
     });
   }
   if (status === 422) {
@@ -21297,6 +21301,10 @@ function activeQuery(params) {
     return { active: void 0 };
   }
   return { active: String(params.active) };
+}
+function runningJob(value) {
+  const job = value;
+  return typeof job?.id === "string" && typeof job.status === "string" ? { id: job.id, status: job.status } : void 0;
 }
 function idPath(base, id) {
   return `${base}/${encodeURIComponent(id)}`;
@@ -21392,7 +21400,8 @@ var ClocknextApi = class {
         code: detail?.code,
         feature,
         usedBy: blockingItems(result?.usedBy),
-        archivedEntitlements: blockingItems(result?.archivedEntitlements)
+        archivedEntitlements: blockingItems(result?.archivedEntitlements),
+        job: runningJob(result?.job)
       });
     }
     const oldEnvelope = body;
@@ -21732,7 +21741,14 @@ var ClocknextApi = class {
      * Returns the API's `{ groups, nextCursor }` as is. A POST that changes
      * nothing, so a transient failure is retried like a GET.
      */
-    query: (input = {}) => this.request({ method: "POST", path: "/api/v1/signal/query", body: input, replaySafe: true })
+    query: (input = {}) => this.request({ method: "POST", path: "/api/v1/signal/query", body: input, replaySafe: true }),
+    /**
+     * `POST /api/v1/signal/retry/bulk` — send every pending signal of one customer again, in the background (SE-704).
+     * Returns the API's `{ job }` as is. Not retried: a second call is a 409 while the first job runs.
+     */
+    retryBulk: (input) => this.request({ method: "POST", path: "/api/v1/signal/retry/bulk", body: input }),
+    /** `GET /api/v1/signal/retry/bulk/:jobId` — one bulk retry job with its counts. Returns `{ job }` as is. */
+    getRetryBulkJob: (jobId) => this.request({ method: "GET", path: idPath("/api/v1/signal/retry/bulk", jobId) })
   };
   // --- Purchases -------------------------------------------------------------
   purchases = {
@@ -21781,7 +21797,8 @@ function errMsg(err) {
     const feature = err instanceof FeatureLockedError && err.feature ? ` [feature: ${err.feature}]` : "";
     const list = err.usedBy ?? err.archivedEntitlements;
     const blocking = list ? ` [code: ${err.code}; ${err.usedBy ? "usedBy" : "archivedEntitlements"}: ${list.map((i) => `${i.type} "${i.name}" (${i.id})`).join(", ")}]` : "";
-    return `Clocknext ${err.constructor.name}${err.status ? ` (${err.status})` : ""}: ${err.message}${feature}${blocking}`;
+    const job = err.job ? ` [running job: ${err.job.id} (${err.job.status})]` : "";
+    return `Clocknext ${err.constructor.name}${err.status ? ` (${err.status})` : ""}: ${err.message}${feature}${blocking}${job}`;
   }
   return err instanceof Error ? err.message : String(err);
 }
@@ -23736,8 +23753,8 @@ var queryFilters = external_exports.object({
   type: external_exports.preprocess((value) => typeof value === "string" ? value.toUpperCase() : value, external_exports.enum(SIGNAL_TYPES)).optional().describe("Only signals of this meter, any case: WALLET, CREDIT, UNIT, OUTCOME, COMPOSITE. OUTCOME is an outcome's steps and their completions."),
   from: day("from").describe("First UTC day, YYYY-MM-DD. Default: 30 days ago."),
   to: day("to").describe("Last UTC day, YYYY-MM-DD, included.")
-}).catchall(external_exports.unknown()).superRefine((filters, ctx) => {
-  for (const [name, value] of Object.entries(filters)) {
+}).catchall(external_exports.unknown()).superRefine((filters2, ctx) => {
+  for (const [name, value] of Object.entries(filters2)) {
     if (QUERY_FILTER_KEYS.includes(name)) continue;
     if (!name.startsWith(CUSTOM_PREFIX)) return issue2(ctx, `Unknown filter \`${name}\`.`);
     const key = name.slice(CUSTOM_PREFIX.length);
@@ -23747,8 +23764,8 @@ var queryFilters = external_exports.object({
     }
   }
 }).transform(
-  (filters) => Object.fromEntries(
-    Object.entries(filters).filter(([name, value]) => !(name.startsWith(CUSTOM_PREFIX) && (value === "" || value === null || value === void 0)))
+  (filters2) => Object.fromEntries(
+    Object.entries(filters2).filter(([name, value]) => !(name.startsWith(CUSTOM_PREFIX) && (value === "" || value === null || value === void 0)))
   )
 ).optional().describe(
   [
@@ -23757,8 +23774,8 @@ var queryFilters = external_exports.object({
     "A signal that did not send the key never matches. No status filter: Success signals only."
   ].join(" ")
 );
-var customFilters = external_exports.record(external_exports.string(), external_exports.string()).superRefine((filters, ctx) => {
-  for (const key of Object.keys(filters)) {
+var customFilters = external_exports.record(external_exports.string(), external_exports.string()).superRefine((filters2, ctx) => {
+  for (const key of Object.keys(filters2)) {
     if (!CUSTOM_KEY_PATTERN.test(key)) {
       ctx.addIssue({ code: external_exports.ZodIssueCode.custom, message: keyRule(key) });
       return;
@@ -23839,6 +23856,82 @@ function registerSignalTools(server, cnk) {
     async (args) => {
       try {
         return jsonResult(await cnk.signals.query(args));
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+}
+
+// src/tools/signal-retry.ts
+var SIGNAL_TYPES2 = ["WALLET", "CREDIT", "UNIT", "OUTCOME", "COMPOSITE"];
+var NAMED_FILTERS = ["type", "from", "to", "agentKey"];
+var DAY_PATTERN2 = /^\d{4}-\d{2}-\d{2}$/;
+var CUSTOM_KEY_PATTERN2 = /^custom\.[A-Za-z0-9_.-]{1,64}$/;
+var filters = external_exports.record(external_exports.string(), external_exports.string()).superRefine((entries, ctx) => {
+  const issue3 = (message) => ctx.addIssue({ code: external_exports.ZodIssueCode.custom, message });
+  for (const [key, value] of Object.entries(entries)) {
+    if (!NAMED_FILTERS.includes(key) && !CUSTOM_KEY_PATTERN2.test(key)) return issue3(`Unknown filter \`${key}\`.`);
+    if (key === "type" && !SIGNAL_TYPES2.includes(value.toUpperCase())) {
+      return issue3(`\`type\` must be one of ${SIGNAL_TYPES2.join(", ")}.`);
+    }
+    if ((key === "from" || key === "to") && !DAY_PATTERN2.test(value)) return issue3(`\`${key}\` must be a day, YYYY-MM-DD.`);
+  }
+}).optional().describe(
+  [
+    "Optional. Every filter given must match; leave one out to take every value.",
+    `type: ${SIGNAL_TYPES2.join(" / ")} (any case; OUTCOME takes the steps and completions).`,
+    "from / to: received UTC days, YYYY-MM-DD, `to` included; with neither, every day.",
+    "agentKey: exactly, case included.",
+    '"custom.<key>": a custom field of the signal, exactly (e.g. { "custom.region": "eu" }).'
+  ].join(" ")
+);
+function registerSignalRetryTools(server, cnk) {
+  server.registerTool(
+    "clocknext_retry_pending_signals",
+    {
+      description: [
+        "Send every PENDING signal of one customer through processing again, in the background (POST /api/v1/signal/retry/bulk).",
+        "Use it after fixing why the signals were pending: the customer was created, given a plan, a model enabled, a price set.",
+        "It records no new signal: the stored ones are processed once more, and a signal is never counted twice.",
+        "Only the pending signals received before the call are retried, each once. A signal at its last attempt (11) is counted in attemptLimitReached and not sent.",
+        "Name the customer by customerId or externalId (customerId wins when both are sent). With externalId, the signals sent before the customer existed are retried too.",
+        "Answers { job } at once, QUEUED. Follow it with clocknext_get_signal_retry_job until DONE or FAILED.",
+        "One bulk retry per customer runs at a time: a second call is a 409 that names the running job."
+      ].join("\n"),
+      inputSchema: {
+        customerId: external_exports.string().min(1).optional().describe("The Clocknext customer id. Send this or externalId."),
+        externalId: external_exports.string().min(1).optional().describe("Your own id for the customer, in place of customerId."),
+        filters
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }
+    },
+    async (args) => {
+      if (!args.customerId && !args.externalId) return errorResult("Send customerId or externalId.");
+      try {
+        return jsonResult(await cnk.signals.retryBulk(args));
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+  server.registerTool(
+    "clocknext_get_signal_retry_job",
+    {
+      description: [
+        "Read one bulk retry job by id (GET /api/v1/signal/retry/bulk/:jobId). Read only.",
+        "status: QUEUED \u2192 RUNNING \u2192 SENT (every matched signal sent again) \u2192 DONE (every sent signal has a result, or 15 minutes after SENT), or FAILED (error says why).",
+        "counts: matched = every pending signal found; sent + attemptLimitReached is at most matched. success, pending, rejected and waiting = what the sent signals came to.",
+        "A signal that is pending again shows its reason in clocknext_list_signals."
+      ].join("\n"),
+      inputSchema: {
+        jobId: external_exports.string().min(1).describe("The job id, job_\u2026, from clocknext_retry_pending_signals.")
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true }
+    },
+    async ({ jobId }) => {
+      try {
+        return jsonResult(await cnk.signals.getRetryBulkJob(jobId));
       } catch (err) {
         return errorResult(errMsg(err));
       }
@@ -23983,6 +24076,7 @@ async function main() {
   registerCustomerEntitlementTools(server, cnk);
   registerCustomerTools(server, cnk);
   registerSignalTools(server, cnk);
+  registerSignalRetryTools(server, cnk);
   registerAddModel(server, cnk);
   registerWriteEnv(server);
   await server.connect(new StdioServerTransport());

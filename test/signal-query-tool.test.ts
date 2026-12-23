@@ -32,7 +32,7 @@
  *      POSTs stay not retried (POST /api/v1/models: 503 → 1 attempt, an error).
  *   Q9 As the route: filters.type takes any case ("credit" parses and is sent
  *      as "CREDIT"); an empty "custom.<key>" value is dropped before sending.
- *   Q10 The version is 0.23.0 (sync all customers of a plan, 2026-12-22; was 0.21.0) in package.json, server.json (both), src/index.ts
+ *   Q10 The version is 0.23.0 (sync all customers of a plan, 2026-12-22; was 0.22.0) in package.json, server.json (both), src/index.ts
  *      and .claude-plugin/plugin.json.
  *
  * SE-692 (decided 2026-12-10):

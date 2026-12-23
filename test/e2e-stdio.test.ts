@@ -75,6 +75,8 @@ const EXPECTED_TOOLS = [
   "clocknext_bulk_import_customers",
   "clocknext_list_signals",
   "clocknext_query_signals",
+  "clocknext_retry_pending_signals",
+  "clocknext_get_signal_retry_job",
   "clocknext_list_unit_rules",
   "clocknext_get_unit_rule",
   "clocknext_create_unit_rule",
@@ -88,7 +90,12 @@ const EXPECTED_TOOLS = [
 ].sort();
 
 /** Tools served by the edge: called only with CN_TEST_EDGE=1. */
-const EDGE_ONLY_TOOLS = ["clocknext_list_signals", "clocknext_query_signals"];
+const EDGE_ONLY_TOOLS = [
+  "clocknext_list_signals",
+  "clocknext_query_signals",
+  "clocknext_retry_pending_signals",
+  "clocknext_get_signal_retry_job",
+];
 
 // ---------- harness ----------
 
@@ -428,6 +435,11 @@ async function main(): Promise<void> {
     check("query_signals → { groups, nextCursor }", s.ok && Array.isArray(s.data.groups), s.text);
     s = await call(client, "clocknext_query_signals", { groupBy: ["foo"] });
     check("query_signals with an unknown term → refused", !s.ok, s.text);
+    // Both change nothing: an unknown customer and an unknown job are 404s (SE-704).
+    s = await call(client, "clocknext_retry_pending_signals", { externalId: `${run}-nobody` });
+    check("retry_pending_signals for an unknown customer → 404", !s.ok && s.text.includes("(404)"), s.text);
+    s = await call(client, "clocknext_get_signal_retry_job", { jobId: "job_00000000000000000000000000000000" });
+    check("get_signal_retry_job for an unknown job → 404", !s.ok && s.text.includes("(404)"), s.text);
   } else {
     console.log("  [SKIP] signals: set CN_TEST_EDGE=1 when the server has an edge");
   }
