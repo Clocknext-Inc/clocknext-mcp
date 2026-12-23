@@ -25,7 +25,7 @@
  *      on the subscription, `override` null = none; enabled false = off for this customer only
  *      (not the rule's isActive); enabled true with no value = reset; a value of the wrong mode
  *      is a 400; reset is safe to repeat; the 403 feature names; never the word "dashboard".
- *   C7 The version is 0.22.0 everywhere, and the docs list the six tools.
+ *   C7 The version is 0.23.0 everywhere, and the docs list the six tools.
  *
  * Needs no server: it registers the tools on a stand-in server, stubs `fetch`, and reads back the
  * requests the tools send.
@@ -255,10 +255,10 @@ async function main(): Promise<void> {
   const serverJson = JSON.parse(readFileSync("server.json", "utf8"));
   const plugin = JSON.parse(readFileSync(".claude-plugin/plugin.json", "utf8"));
   const indexSrc = readFileSync("src/index.ts", "utf8");
-  check("package.json 0.22.0", pkg.version === "0.22.0", pkg.version);
-  check("server.json 0.22.0", serverJson.version === "0.22.0" && (serverJson.packages ?? []).length > 0 && (serverJson.packages ?? []).every((p: { version?: string }) => p.version === "0.22.0"), JSON.stringify(serverJson));
-  check("plugin.json 0.22.0", plugin.version === "0.22.0", plugin.version);
-  check("src/index.ts 0.22.0 and registers the tools", /version: "0\.22\.0"/.test(indexSrc) && /registerCustomerRuleOverrideTools\(server, cnk\)/.test(indexSrc));
+  check("package.json 0.23.0", pkg.version === "0.23.0", pkg.version);
+  check("server.json 0.23.0", serverJson.version === "0.23.0" && (serverJson.packages ?? []).length > 0 && (serverJson.packages ?? []).every((p: { version?: string }) => p.version === "0.23.0"), JSON.stringify(serverJson));
+  check("plugin.json 0.23.0", plugin.version === "0.23.0", plugin.version);
+  check("src/index.ts 0.23.0 and registers the tools", /version: "0\.23\.0"/.test(indexSrc) && /registerCustomerRuleOverrideTools\(server, cnk\)/.test(indexSrc));
   const readme = readFileSync("README.md", "utf8");
   check("README lists the six tools", ["list_customer_credit_rules", "set_customer_credit_rule_override", "reset_customer_credit_rule_override", "list_customer_unit_rules", "set_customer_unit_rule_override", "reset_customer_unit_rule_override"].every((n) => readme.includes(n)));
   const creditSkill = readFileSync("skills/clocknext-onboarding/references/credit.md", "utf8");

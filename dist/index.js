@@ -22458,7 +22458,7 @@ function registerCatalogueTools(server, cnk) {
         "- ONE_TIME and RECURRING lines, `recurringCost` and the slab/volume rule are as in clocknext_create_plan.",
         "- Price: without `cost` the plan keeps its saved price, unless the lines really change (added, removed, or a billingMode/quantity/amount/rollover/term changed) \u2014 then it resets to the sum of the new ADVANCE lines at today's prices. Sending the same lines back keeps the price.",
         "- An item already on the plan may stay even if since archived; a newly added one must be active.",
-        "- Changes apply to new purchases. A customer who already has the plan keeps their own copy of it until it is synced: no tool here does that. Do it for one customer at a time, with `planSyncs.create()` of the Clocknext SDK (POST /api/v1/plan-syncs) or with Sync Plan in the customer's menu in the Clocknext product. It can bill the customer, so look at the preview first.",
+        "- Changes apply to new purchases. A customer who already has the plan keeps their own copy of it until it is synced: no tool here does that. For one customer: `planSyncs.create()` of the Clocknext SDK (POST /api/v1/plan-syncs), or Sync Plan in the customer's menu in the Clocknext product. For every customer of the plan: `planSyncs.createBulk()` (POST /api/v1/plan-syncs/bulk), or Sync All Customers in the plan's menu. It can bill the customers, and the bulk one has no preview, so preview a customer first.",
         "- A plan with customers keeps its billingCycle and its useWalletForArrear: another value is refused with 409 BILLING_CYCLE_LOCKED or WALLET_FUNDING_LOCKED, and nothing of the update is saved. Create a new plan with the new value instead.",
         "- carryForward is deprecated and ignored."
       ].join("\n"),
@@ -24063,7 +24063,7 @@ function registerWriteEnv(server) {
 // src/index.ts
 async function main() {
   const cnk = makeClient();
-  const server = new McpServer({ name: "clocknext", version: "0.22.0" });
+  const server = new McpServer({ name: "clocknext", version: "0.23.0" });
   registerWhoami(server, cnk);
   registerListModels(server, cnk);
   registerSearchDocs(server);
