@@ -21750,6 +21750,16 @@ var ClocknextApi = class {
     /** `GET /api/v1/signal/retry/bulk/:jobId` — one bulk retry job with its counts. Returns `{ job }` as is. */
     getRetryBulkJob: (jobId) => this.request({ method: "GET", path: idPath("/api/v1/signal/retry/bulk", jobId) })
   };
+  // --- Invoices --------------------------------------------------------------
+  invoices = {
+    /**
+     * `POST /api/v1/invoices/query` — one page (50) of groups of the org's
+     * invoices with the count and the amount aggregated (SE-709). Returns the
+     * API's `{ groups, nextCursor }` as is. A POST that changes nothing, so a
+     * transient failure is retried like a GET.
+     */
+    query: (input) => this.request({ method: "POST", path: "/api/v1/invoices/query", body: input, replaySafe: true })
+  };
   // --- Purchases -------------------------------------------------------------
   purchases = {
     /** `POST /api/v1/purchases` — subscribe a customer to a plan. */
@@ -21931,8 +21941,8 @@ var PRIVATE_CREATE_RULES = [
 function privateCreateFields(args) {
   const isPrivate = args.private;
   const customer = args.customer;
-  const fields2 = {};
-  if (isPrivate !== void 0) fields2.private = isPrivate;
+  const fields3 = {};
+  if (isPrivate !== void 0) fields3.private = isPrivate;
   if (isPrivate === true && customer === void 0) {
     return { error: "`private: true` needs `customer`. A private entitlement is made for one customer. Nothing was made." };
   }
@@ -21942,9 +21952,9 @@ function privateCreateFields(args) {
     }
     const wrong = checkCustomerLine(customer);
     if (wrong) return { error: `customer: ${wrong} Nothing was made.` };
-    fields2.customer = lineBody(customer);
+    fields3.customer = lineBody(customer);
   }
-  return { fields: fields2 };
+  return { fields: fields3 };
 }
 function registerCustomerEntitlementTools(server, cnk) {
   const kinds = [
@@ -22256,9 +22266,9 @@ function registerCrud(server, opts) {
       try {
         let extra = {};
         if (privateOnCreate) {
-          const fields2 = privateCreateFields(args);
-          if ("error" in fields2) return errorResult(fields2.error);
-          extra = fields2.fields;
+          const fields3 = privateCreateFields(args);
+          if ("error" in fields3) return errorResult(fields3.error);
+          extra = fields3.fields;
         }
         const { private: _private, customer: _customer, ...rest } = args;
         let payload = definedOnly(rest);
@@ -23769,8 +23779,8 @@ var queryFilters = external_exports.object({
   type: external_exports.preprocess((value) => typeof value === "string" ? value.toUpperCase() : value, external_exports.enum(SIGNAL_TYPES)).optional().describe("Only signals of this meter, any case: WALLET, CREDIT, UNIT, OUTCOME, COMPOSITE. OUTCOME is an outcome's steps and their completions."),
   from: day("from").describe("First UTC day, YYYY-MM-DD. Default: 30 days ago."),
   to: day("to").describe("Last UTC day, YYYY-MM-DD, included.")
-}).catchall(external_exports.unknown()).superRefine((filters2, ctx) => {
-  for (const [name, value] of Object.entries(filters2)) {
+}).catchall(external_exports.unknown()).superRefine((filters3, ctx) => {
+  for (const [name, value] of Object.entries(filters3)) {
     if (QUERY_FILTER_KEYS.includes(name)) continue;
     if (!name.startsWith(CUSTOM_PREFIX)) return issue2(ctx, `Unknown filter \`${name}\`.`);
     const key = name.slice(CUSTOM_PREFIX.length);
@@ -23780,8 +23790,8 @@ var queryFilters = external_exports.object({
     }
   }
 }).transform(
-  (filters2) => Object.fromEntries(
-    Object.entries(filters2).filter(([name, value]) => !(name.startsWith(CUSTOM_PREFIX) && (value === "" || value === null || value === void 0)))
+  (filters3) => Object.fromEntries(
+    Object.entries(filters3).filter(([name, value]) => !(name.startsWith(CUSTOM_PREFIX) && (value === "" || value === null || value === void 0)))
   )
 ).optional().describe(
   [
@@ -23790,8 +23800,8 @@ var queryFilters = external_exports.object({
     "A signal that did not send the key never matches. No status filter: Success signals only."
   ].join(" ")
 );
-var customFilters = external_exports.record(external_exports.string(), external_exports.string()).superRefine((filters2, ctx) => {
-  for (const key of Object.keys(filters2)) {
+var customFilters = external_exports.record(external_exports.string(), external_exports.string()).superRefine((filters3, ctx) => {
+  for (const key of Object.keys(filters3)) {
     if (!CUSTOM_KEY_PATTERN.test(key)) {
       ctx.addIssue({ code: external_exports.ZodIssueCode.custom, message: keyRule(key) });
       return;
@@ -23955,6 +23965,132 @@ function registerSignalRetryTools(server, cnk) {
   );
 }
 
+// src/tools/invoices.ts
+var TERMS = ["customer", "plan", "status", "time.hour", "time.day", "time.week", "time.month"];
+var isTimeTerm2 = (term) => term.startsWith("time.");
+var MAX_TERMS2 = 3;
+var FIELDS = ["invoices", "amount"];
+var FUNCTIONS = ["SUM", "AVG", "MIN", "MAX"];
+var STATUSES = ["OPEN", "PAID", "VOID", "AUTO_CLOSED"];
+var FILTER_KEYS = ["customerId", "externalId", "status", "from", "to"];
+var DAY_PATTERN3 = /^\d{4}-\d{2}-\d{2}$/;
+var EXTERNAL_ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
+var orList2 = (items) => `${items.slice(0, -1).join(", ")} or ${items[items.length - 1]}`;
+var refuse = (ctx, message) => ctx.addIssue({ code: external_exports.ZodIssueCode.custom, message });
+var groupBy2 = external_exports.array(external_exports.string()).min(1, `\`groupBy\` must be a list of 1 to ${MAX_TERMS2} terms.`).superRefine((terms, ctx) => {
+  if (terms.length > MAX_TERMS2) return refuse(ctx, `groupBy takes at most ${MAX_TERMS2} terms.`);
+  const seen = /* @__PURE__ */ new Set();
+  for (const term of terms) {
+    if (!TERMS.includes(term)) return refuse(ctx, `groupBy term "${term}" is not known. Use ${orList2(TERMS)}.`);
+    if (seen.has(term)) return refuse(ctx, `groupBy term "${term}" is sent twice.`);
+    seen.add(term);
+  }
+  if (terms.filter(isTimeTerm2).length > 1) return refuse(ctx, "groupBy takes one time term at most.");
+}).describe(
+  [
+    "Required. 1\u20133 group-by terms, each once: customer, plan, status.",
+    "One time term at most: time.hour, time.day, time.week (weeks start on Monday) or time.month; UTC buckets by the invoice's issued date."
+  ].join(" ")
+);
+var fields2 = external_exports.array(external_exports.union([external_exports.string(), external_exports.record(external_exports.string(), external_exports.string())])).min(1, "`fields` must be a list of 1 or more fields.").superRefine((entries, ctx) => {
+  const seen = /* @__PURE__ */ new Set();
+  for (const entry of entries) {
+    let name;
+    let fn = "SUM";
+    let withFunction = false;
+    if (typeof entry === "string") {
+      name = entry;
+    } else if (Object.keys(entry).length === 1) {
+      [name] = Object.keys(entry);
+      fn = entry[name];
+      withFunction = true;
+    } else {
+      return refuse(ctx, 'Each entry of `fields` must be a field name, or one field with its function, e.g. { "amount": "AVG" }.');
+    }
+    if (!FIELDS.includes(name)) return refuse(ctx, `Field "${name}" cannot be aggregated. Use ${orList2(FIELDS)}.`);
+    if (name === "invoices" && withFunction) return refuse(ctx, 'Field "invoices" takes no function: it is always a count.');
+    if (!FUNCTIONS.includes(fn)) return refuse(ctx, `Function "${fn}" of ${name} is not known. Use ${orList2(FUNCTIONS)}.`);
+    if (seen.has(name)) return refuse(ctx, `Field "${name}" is sent twice.`);
+    seen.add(name);
+  }
+}).optional().describe(
+  [
+    `The fields to return, in this order. Each entry is a field name or an object with exactly one field and its function, e.g. { "amount": "AVG" }.`,
+    `Fields: invoices (the count; takes no function) and amount (USD, with tax). Functions of amount: ${FUNCTIONS.join(", ")} (upper case); a name alone is its SUM. Each field at most once.`,
+    "Left out: invoices and amount with SUM."
+  ].join(" ")
+);
+var filters2 = external_exports.record(external_exports.string(), external_exports.unknown()).superRefine((value, ctx) => {
+  const texts = {};
+  for (const [name, raw] of Object.entries(value)) {
+    if (!FILTER_KEYS.includes(name)) return refuse(ctx, `Unknown filter \`${name}\`.`);
+    if (raw === void 0 || raw === null) continue;
+    if (typeof raw !== "string") return refuse(ctx, `Filter \`${name}\` must be a text.`);
+    if (raw.trim() !== "") texts[name] = raw.trim();
+  }
+  if (texts.status !== void 0 && !STATUSES.includes(texts.status.toUpperCase())) {
+    return refuse(ctx, "`status` must be OPEN, PAID, VOID, or AUTO_CLOSED.");
+  }
+  if (texts.externalId !== void 0 && !EXTERNAL_ID_PATTERN.test(texts.externalId)) {
+    return refuse(ctx, 'externalId must be 1\u201364 characters: letters, numbers and "-" only.');
+  }
+  for (const key of ["from", "to"]) {
+    if (texts[key] !== void 0 && !DAY_PATTERN3.test(texts[key])) return refuse(ctx, `\`${key}\` must be a date in the form YYYY-MM-DD.`);
+  }
+  if (texts.from && texts.to && texts.from > texts.to) return refuse(ctx, "`from` must not be after `to`.");
+}).transform((value) => {
+  const out = {};
+  for (const [name, raw] of Object.entries(value)) {
+    if (typeof raw !== "string" || raw.trim() === "") continue;
+    out[name] = name === "status" ? raw.trim().toUpperCase() : raw.trim();
+  }
+  return Object.keys(out).length > 0 ? out : void 0;
+}).optional().describe(
+  [
+    "Applied before grouping. Keys, all optional and all texts:",
+    "customerId (Clocknext customer id) or externalId (your own id; customerId wins when both are sent; one no customer holds gives no groups);",
+    "status (OPEN, PAID, VOID or AUTO_CLOSED, any case; without it every status counts, VOID and AUTO_CLOSED too);",
+    "from / to (UTC days, YYYY-MM-DD, `to` included, by the invoice's issued date; without them every invoice counts). An empty value counts as not sent."
+  ].join(" ")
+);
+function registerInvoiceTools(server, cnk) {
+  server.registerTool(
+    "clocknext_query_invoices",
+    {
+      title: "Clocknext: query invoices",
+      description: [
+        "Group the org's invoices and aggregate them (POST /api/v1/invoices/query): how many invoices and how much, per customer, plan, status or period.",
+        "It never creates, pays or voids an invoice and never changes a balance. Every status counts unless you filter one.",
+        "",
+        `- groupBy (required): 1\u20133 terms (customer, plan, status). One of them may be a time term: time.hour, time.day, time.week (weeks start on Monday) or time.month, in UTC, by the invoice's issued date. Its value is the bucket's start, e.g. "2026-01-01T00:00:00.000Z"; buckets with no invoices are left out and the oldest bucket comes first.`,
+        `- fields: each a field name or one field with its function, e.g. { "amount": "AVG" }. invoices = the number of invoices (takes no function); amount = the invoices' amount in USD, with tax; functions SUM, AVG, MIN, MAX. A name alone is its SUM. Left out: both, with SUM.`,
+        "- filters: customerId / externalId, status (OPEN, PAID, VOID, AUTO_CLOSED), from / to (UTC days, `to` included), applied before grouping.",
+        "- Up to 50 groups a page, sorted by amount, highest first (by invoices when amount is not in fields), after the time bucket when there is one. Page on with `cursor` = `nextCursor`.",
+        "",
+        "Answer: `{ groups, nextCursor }`; each entry is `group`, then the asked fields:",
+        '  { "group": { "customer": { "id": "cus_123", "name": "Grok" }, "time.month": "2026-01-01T00:00:00.000Z" }, "invoices": 3, "amount": 77.5 }',
+        "`group` has exactly the requested terms, keyed as sent. customer and plan \u2192 { id, name } (name null when Clocknext no longer has it; the whole term null when the invoice has none, e.g. no plan). status \u2192 OPEN, PAID, VOID or AUTO_CLOSED. time.* \u2192 the bucket's start, an ISO instant in UTC.",
+        "",
+        'Example \u2014 "how much did each customer pay each month this year": groupBy ["customer", "time.month"], fields ["invoices", "amount"], filters { status: "PAID", from: "2026-01-01", to: "2026-12-31" }.'
+      ].join("\n"),
+      inputSchema: {
+        groupBy: groupBy2,
+        fields: fields2,
+        filters: filters2,
+        cursor: external_exports.string().optional().describe("`nextCursor` of the previous page, with the same body.")
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true }
+    },
+    async (args) => {
+      try {
+        return jsonResult(await cnk.invoices.query(args));
+      } catch (err) {
+        return errorResult(errMsg(err));
+      }
+    }
+  );
+}
+
 // src/tools/whoami.ts
 function registerWhoami(server, cnk) {
   server.registerTool(
@@ -24079,7 +24215,7 @@ function registerWriteEnv(server) {
 // src/index.ts
 async function main() {
   const cnk = makeClient();
-  const server = new McpServer({ name: "clocknext", version: "0.24.0" });
+  const server = new McpServer({ name: "clocknext", version: "0.25.0" });
   registerWhoami(server, cnk);
   registerListModels(server, cnk);
   registerSearchDocs(server);
@@ -24093,6 +24229,7 @@ async function main() {
   registerCustomerTools(server, cnk);
   registerSignalTools(server, cnk);
   registerSignalRetryTools(server, cnk);
+  registerInvoiceTools(server, cnk);
   registerAddModel(server, cnk);
   registerWriteEnv(server);
   await server.connect(new StdioServerTransport());

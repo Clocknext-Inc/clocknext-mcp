@@ -14,6 +14,7 @@ import { registerListModels } from "./tools/list-models";
 import { registerSearchDocs } from "./tools/search-docs";
 import { registerSignalTools } from "./tools/signals";
 import { registerSignalRetryTools } from "./tools/signal-retry";
+import { registerInvoiceTools } from "./tools/invoices";
 import { registerWhoami } from "./tools/whoami";
 import { registerWriteEnv } from "./tools/write-env";
 
@@ -28,7 +29,7 @@ import { registerWriteEnv } from "./tools/write-env";
 async function main(): Promise<void> {
   const cnk = makeClient(); // throws with a clear message if the key is missing
 
-  const server = new McpServer({ name: "clocknext", version: "0.24.0" });
+  const server = new McpServer({ name: "clocknext", version: "0.25.0" });
 
   registerWhoami(server, cnk);
   registerListModels(server, cnk);
@@ -43,6 +44,7 @@ async function main(): Promise<void> {
   registerCustomerTools(server, cnk); // customers, purchases, bulk import
   registerSignalTools(server, cnk); // list the Signal Log and query groups of it (SE-561); never sends a signal
   registerSignalRetryTools(server, cnk); // retry a customer's pending signals in bulk (SE-704); records no new signal
+  registerInvoiceTools(server, cnk); // query groups of invoices (SE-709); read only, never creates, pays or voids
   registerAddModel(server, cnk); // enable a model (autopriced); reads price back to warn on $0
   registerWriteEnv(server); // writes the cnk_ key into a project .env server-side — key never enters context
 

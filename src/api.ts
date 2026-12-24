@@ -325,6 +325,20 @@ export interface SignalQueryInput {
   cursor?: string;
 }
 
+/** Body of `POST /api/v1/invoices/query` (SE-709). Only `groupBy` is required. */
+export interface InvoiceQueryInput {
+  /** 1–3 terms: customer, plan, status, or one time term (`time.hour`,
+   *  `time.day`, `time.week`, `time.month`, UTC, by the issued date). */
+  groupBy: string[];
+  /** Each entry: `invoices` (the count), `amount`, or `{ amount: function }`
+   *  (SUM, AVG, MIN, MAX). Left out = both, with SUM. */
+  fields?: ("invoices" | "amount" | { amount: "SUM" | "AVG" | "MIN" | "MAX" })[];
+  /** customerId / externalId, status, from / to (`YYYY-MM-DD`, UTC days). */
+  filters?: Record<string, string>;
+  /** `nextCursor` of the previous page. */
+  cursor?: string;
+}
+
 type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
 export interface RequestOptions {
@@ -879,6 +893,19 @@ export class ClocknextApi {
     /** `GET /api/v1/signal/retry/bulk/:jobId` — one bulk retry job with its counts. Returns `{ job }` as is. */
     getRetryBulkJob: (jobId: string): Promise<unknown> =>
       this.request({ method: "GET", path: idPath("/api/v1/signal/retry/bulk", jobId) }),
+  };
+
+  // --- Invoices --------------------------------------------------------------
+
+  readonly invoices = {
+    /**
+     * `POST /api/v1/invoices/query` — one page (50) of groups of the org's
+     * invoices with the count and the amount aggregated (SE-709). Returns the
+     * API's `{ groups, nextCursor }` as is. A POST that changes nothing, so a
+     * transient failure is retried like a GET.
+     */
+    query: (input: InvoiceQueryInput): Promise<unknown> =>
+      this.request({ method: "POST", path: "/api/v1/invoices/query", body: input, replaySafe: true }),
   };
 
   // --- Purchases -------------------------------------------------------------
