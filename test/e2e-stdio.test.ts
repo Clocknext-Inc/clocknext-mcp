@@ -77,6 +77,7 @@ const EXPECTED_TOOLS = [
   "clocknext_query_signals",
   "clocknext_retry_pending_signals",
   "clocknext_get_signal_retry_job",
+  "clocknext_query_invoices",
   "clocknext_list_unit_rules",
   "clocknext_get_unit_rule",
   "clocknext_create_unit_rule",
@@ -443,6 +444,18 @@ async function main(): Promise<void> {
   } else {
     console.log("  [SKIP] signals: set CN_TEST_EDGE=1 when the server has an edge");
   }
+
+  console.log("=== E10 · invoices (SE-709) ===");
+  let q = await call(client, "clocknext_query_invoices", { groupBy: ["status"] });
+  check("query_invoices → { groups, nextCursor }", q.ok && Array.isArray(q.data.groups) && "nextCursor" in q.data, q.text);
+  q = await call(client, "clocknext_query_invoices", { groupBy: ["customer", "time.month"], fields: ["invoices", { amount: "AVG" }], filters: { status: "paid", from: "2020-01-01", to: "2099-12-31" } });
+  check("query_invoices with every key → groups", q.ok && Array.isArray(q.data.groups), q.text);
+  q = await call(client, "clocknext_query_invoices", { groupBy: ["customer"], filters: { externalId: `${run}-nobody` } });
+  check("query_invoices for an unknown externalId → no groups", q.ok && q.data.groups.length === 0 && q.data.nextCursor === null, q.text);
+  q = await call(client, "clocknext_query_invoices", { groupBy: ["foo"] });
+  check("query_invoices with an unknown term → refused", !q.ok, q.text);
+  q = await call(client, "clocknext_query_invoices", { groupBy: ["status"], cursor: "nope" });
+  check("query_invoices with a wrong cursor → 400", !q.ok && q.text.includes("(400)"), q.text);
 
   console.log("=== E7 · errors ===");
   r = await call(client, "clocknext_get_credit", { id: "no-such-credit" });

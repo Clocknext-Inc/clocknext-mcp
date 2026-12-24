@@ -18,7 +18,7 @@
  *   B6 A refusal is an error result with the status and the API's message.
  *   B7 The descriptions say it records no new signal and that only signals received before the call are retried; the
  *      skill and the README name both tools.
- *   B8 The version is 0.24.0 in package.json, server.json (both), .claude-plugin/plugin.json and src/index.ts, and
+ *   B8 The version is 0.25.0 in package.json, server.json (both), .claude-plugin/plugin.json and src/index.ts, and
  *      index.ts registers the tools.
  *
  * Needs no server: it registers the tools on a stand-in server, stubs `fetch`, and reads back the requests sent.
@@ -160,15 +160,15 @@ async function main(): Promise<void> {
   const readme = readFileSync("README.md", "utf8");
   check("the README names both tools", readme.includes(`\`${RETRY}\``) && readme.includes(`\`${GET}\``));
 
-  console.log("B8 version 0.24.0");
+  console.log("B8 version 0.25.0");
   const pkg = JSON.parse(readFileSync("package.json", "utf8"));
   const serverJson = JSON.parse(readFileSync("server.json", "utf8"));
   const plugin = JSON.parse(readFileSync(".claude-plugin/plugin.json", "utf8"));
   const index = readFileSync("src/index.ts", "utf8");
-  check("package.json", pkg.version === "0.24.0", pkg.version);
-  check("server.json", serverJson.version === "0.24.0" && (serverJson.packages ?? []).length > 0 && (serverJson.packages ?? []).every((p: { version?: string }) => p.version === "0.24.0"), JSON.stringify(serverJson));
-  check(".claude-plugin/plugin.json", plugin.version === "0.24.0", plugin.version);
-  check("src/index.ts version and registration", /version: "0\.24\.0"/.test(index) && /registerSignalRetryTools\(server, cnk\)/.test(index));
+  check("package.json", pkg.version === "0.25.0", pkg.version);
+  check("server.json", serverJson.version === "0.25.0" && (serverJson.packages ?? []).length > 0 && (serverJson.packages ?? []).every((p: { version?: string }) => p.version === "0.25.0"), JSON.stringify(serverJson));
+  check(".claude-plugin/plugin.json", plugin.version === "0.25.0", plugin.version);
+  check("src/index.ts version and registration", /version: "0\.25\.0"/.test(index) && /registerSignalRetryTools\(server, cnk\)/.test(index));
 
   console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILED`);
   process.exit(failures === 0 ? 0 : 1);
