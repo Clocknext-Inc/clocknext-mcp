@@ -199,6 +199,11 @@ or **live** (purchases raise real invoices). Recommend sandbox for building and 
 then ask S2's one question. If they choose live, respect it — the money gates are the
 guardrails; don't nag (and `references/testing.md` follows the same rule).
 
+Also read `apiKey.access` in the answer. `READ_ONLY` means a read-only key: it reads everything
+but cannot change data, so every step that creates, updates or archives something is refused
+with a 403 (`ReadOnlyKeyError`) and a retry fails the same way. Tell the user, start no step that
+changes data, and ask for the organisation's full-access key (the read steps still work).
+
 ### S3 · Reconcile
 List models, credits, outcomes, units, plans, and customers. For each candidate test customer,
 read its current plan/subscription with `clocknext_get_customer_plan`; if purchase history
