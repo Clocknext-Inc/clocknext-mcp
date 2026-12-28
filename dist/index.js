@@ -23698,7 +23698,9 @@ var QUERY_FIELDS = [
   "creditsUsed",
   "unitsUsed",
   "outcomesUsed",
-  "compositesUsed"
+  "compositesUsed",
+  "mainWalletCost",
+  "reservedWalletCost"
 ];
 var QUERY_FUNCTIONS = ["SUM", "AVG", "MIN", "MAX"];
 var QUERY_FILTER_KEYS = ["customerId", "externalId", "type", "from", "to"];
@@ -23759,7 +23761,7 @@ var fields = external_exports.array(external_exports.union([external_exports.str
   [
     `The fields to aggregate, in the order they come back. Each entry is a field name (its SUM) or an object with exactly one field and its function, e.g. { "creditsUsed": "AVG" }.`,
     `Fields: ${QUERY_FIELDS.join(", ")}. Functions: ${QUERY_FUNCTIONS.join(", ")} (upper case). Each field at most once.`,
-    "Left out: every field with SUM."
+    "Left out: signals, providerCost, customerCost, creditsUsed, unitsUsed, outcomesUsed and compositesUsed, each with SUM (not mainWalletCost / reservedWalletCost: ask for those by name)."
   ].join(" ")
 );
 var day = (which) => external_exports.string().regex(DAY_PATTERN, `\`${which}\` must be a date in the form YYYY-MM-DD.`).optional();
@@ -23848,9 +23850,10 @@ function registerSignalTools(server, cnk) {
         "",
         "- groupBy: 0\u20133 terms (customer, member, model, provider, credit, outcome, unit, composite, custom.<key>). None: one entry with `group: {}` and the totals of every matching signal.",
         `  One of them may be a time term: time.hour, time.day, time.week (weeks start on Monday) or time.month, in UTC, by when the signal was received. Its value is the bucket's start, e.g. "2026-12-07T00:00:00.000Z"; buckets with no signals are left out and the oldest bucket comes first. time.hour takes a period of 31 days or less and time.day 1 year or less (a longer one is a 400). Any query takes a period of 3 years or less.`,
-        '- fields: each a field name (its SUM) or one field with its function, e.g. { "creditsUsed": "AVG" }. Functions SUM, AVG, MIN, MAX. Left out: every field with SUM.',
+        '- fields: each a field name (its SUM) or one field with its function, e.g. { "creditsUsed": "AVG" }. Functions SUM, AVG, MIN, MAX. Left out: signals, providerCost, customerCost, creditsUsed, unitsUsed, outcomesUsed and compositesUsed, each with SUM.',
         "  signals = number of signals; providerCost = provider cost; customerCost = customer cost; creditsUsed; unitsUsed; outcomesUsed = outcome completions; compositesUsed = composite completions.",
-        "  AVG / MIN / MAX count only the signals of that kind: providerCost the wallet, credit, outcome-step and unit signals; creditsUsed the credit signals; unitsUsed the unit signals; outcomesUsed and compositesUsed the completions (each 1); signals and customerCost every signal. A group with no such signal gives 0.",
+        "  mainWalletCost and reservedWalletCost split the money a wallet paid: mainWalletCost is what came from the Main wallet (the wallet charge less its Reserved part) and reservedWalletCost what came from the Reserved wallet (USD). Ask for them by name: they are not in the default fields. A signal a plan or a composite paid for has no wallet charge, so the two can add up to less than customerCost. Without the Reserved wallet, reservedWalletCost is 0.",
+        "  AVG / MIN / MAX count only the signals of that kind: providerCost the wallet, credit, outcome-step and unit signals; creditsUsed the credit signals; unitsUsed the unit signals; outcomesUsed and compositesUsed the completions (each 1); signals and customerCost every signal; mainWalletCost and reservedWalletCost only the signals a wallet paid for (reservedWalletCost: those that took from the Reserved wallet). A group with no such signal gives 0.",
         '- filters: customerId / externalId, type, from / to and "custom.<key>" equals filters, applied before grouping.',
         "- Up to 50 groups a page, sorted by customerCost, highest first (as asked when customerCost is in fields, e.g. its MAX; else the total customer cost), then by the terms. A group with no value for a term (null) always comes last, term by term. Page on with `cursor` = `nextCursor`.",
         "",
@@ -24079,7 +24082,7 @@ function registerWriteEnv(server) {
 // src/index.ts
 async function main() {
   const cnk = makeClient();
-  const server = new McpServer({ name: "clocknext", version: "0.24.0" });
+  const server = new McpServer({ name: "clocknext", version: "0.26.0" });
   registerWhoami(server, cnk);
   registerListModels(server, cnk);
   registerSearchDocs(server);

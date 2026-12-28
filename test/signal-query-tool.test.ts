@@ -32,7 +32,7 @@
  *      POSTs stay not retried (POST /api/v1/models: 503 → 1 attempt, an error).
  *   Q9 As the route: filters.type takes any case ("credit" parses and is sent
  *      as "CREDIT"); an empty "custom.<key>" value is dropped before sending.
- *   Q10 The version is 0.24.0 (sync all customers of a plan, 2026-12-22; was 0.22.0) in package.json, server.json (both), src/index.ts
+ *   Q10 The version is 0.26.0 (sync all customers of a plan, 2026-12-22; was 0.22.0) in package.json, server.json (both), src/index.ts
  *      and .claude-plugin/plugin.json.
  *
  * SE-692 (decided 2026-12-10):
@@ -210,7 +210,7 @@ async function main(): Promise<void> {
   expect(
     "a field that cannot be aggregated",
     { fields: ["customer"] },
-    'Field "customer" cannot be aggregated. Use signals, providerCost, customerCost, creditsUsed, unitsUsed, outcomesUsed or compositesUsed.',
+    'Field "customer" cannot be aggregated. Use signals, providerCost, customerCost, creditsUsed, unitsUsed, outcomesUsed, compositesUsed, mainWalletCost or reservedWalletCost.',
   );
   expect("an unknown function", { fields: [{ creditsUsed: "TOTAL" }] }, 'Function "TOTAL" of creditsUsed is not known. Use SUM, AVG, MIN or MAX.');
   expect("a lower-case function", { fields: [{ creditsUsed: "avg" }] }, 'Function "avg" of creditsUsed is not known. Use SUM, AVG, MIN or MAX.');
@@ -322,16 +322,16 @@ async function main(): Promise<void> {
   const skillText = readFileSync("skills/clocknext-onboarding/references/code-metering.md", "utf8");
   check("the skill names a time term", skillText.includes("time.day"), "");
 
-  console.log("Q10 version 0.24.0");
+  console.log("Q10 version 0.26.0");
   const pkg = JSON.parse(readFileSync("package.json", "utf8"));
   const serverJson = JSON.parse(readFileSync("server.json", "utf8"));
   const plugin = JSON.parse(readFileSync(".claude-plugin/plugin.json", "utf8"));
   const index = readFileSync("src/index.ts", "utf8");
-  check("package.json", pkg.version === "0.24.0", pkg.version);
-  check("server.json version", serverJson.version === "0.24.0", serverJson.version);
-  check("server.json package version", (serverJson.packages ?? []).every((p: { version?: string }) => p.version === "0.24.0") && (serverJson.packages ?? []).length > 0, JSON.stringify(serverJson.packages));
-  check(".claude-plugin/plugin.json", plugin.version === "0.24.0", plugin.version);
-  check("src/index.ts McpServer version", /version: "0\.24\.0"/.test(index), "");
+  check("package.json", pkg.version === "0.26.0", pkg.version);
+  check("server.json version", serverJson.version === "0.26.0", serverJson.version);
+  check("server.json package version", (serverJson.packages ?? []).every((p: { version?: string }) => p.version === "0.26.0") && (serverJson.packages ?? []).length > 0, JSON.stringify(serverJson.packages));
+  check(".claude-plugin/plugin.json", plugin.version === "0.26.0", plugin.version);
+  check("src/index.ts McpServer version", /version: "0\.26\.0"/.test(index), "");
 
   console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILED`);
   process.exit(failures === 0 ? 0 : 1);
