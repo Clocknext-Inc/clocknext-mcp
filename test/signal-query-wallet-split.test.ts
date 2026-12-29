@@ -16,7 +16,7 @@
  *   W4 The wallet numbers come back as the API sent them; a field not asked for is not there.
  *   W5 The descriptions (the tool's and `fields`') name both fields and say what they are: the money a
  *      wallet paid, Main and Reserved, that they are asked for by name (not in the default fields), that
- *      they can add up to less than customerCost, and that AVG / MIN / MAX count only wallet-paid signals.
+ *      they can add up to less than customerCost, and that AVG / MIN / MAX count only the signals that took from that wallet.
  *   W6 The version is 0.26.0 in package.json, server.json (both), src/index.ts and .claude-plugin/plugin.json,
  *      and the built dist/index.js has the fields and the version.
  *
@@ -160,7 +160,8 @@ async function main(): Promise<void> {
   check("the tool says they are the money a wallet paid", /wallet paid/i.test(description), description);
   check("the tool says Main and Reserved wallet", /Main/.test(description) && /Reserved/.test(description), description);
   check("the tool says they can be less than customerCost", /less than customerCost/i.test(description), description);
-  check("the tool says AVG / MIN / MAX count only wallet-paid signals", /AVG \/ MIN \/ MAX/.test(description) && /only the signals a wallet paid/i.test(description), description);
+  check("the tool says AVG / MIN / MAX count only the signals that took from that wallet", /AVG \/ MIN \/ MAX/.test(description) && /only the signals that took from that wallet/i.test(description), description);
+  check("the tool says a refund counts for mainWalletCost", /refund/i.test(description), description);
   check("the tool says to ask for them by name, not in the default", /by name/i.test(description) && /not in the default/i.test(description), description);
   check("`fields` says the default leaves them out", /Left out:/.test(fieldsDescription) && /not mainWalletCost/.test(fieldsDescription), fieldsDescription);
   check("`fields` lists the fields", fieldsDescription.includes("Fields: signals, providerCost, customerCost, creditsUsed, unitsUsed, outcomesUsed, compositesUsed, mainWalletCost, reservedWalletCost."), fieldsDescription);
