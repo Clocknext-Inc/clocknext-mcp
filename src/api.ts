@@ -314,7 +314,9 @@ export type SignalQueryField =
   | "creditsUsed"
   | "unitsUsed"
   | "outcomesUsed"
-  | "compositesUsed";
+  | "compositesUsed"
+  | "mainWalletCost"
+  | "reservedWalletCost";
 
 /** How a field is aggregated. Upper case only. */
 export type SignalQueryFunction = "SUM" | "AVG" | "MIN" | "MAX";
@@ -326,7 +328,8 @@ export interface SignalQueryInput {
    *  `time.week`, `time.month`, UTC). Left out or `[]` = one group of every signal. */
   groupBy?: string[];
   /** Each entry: a field name (its SUM) or `{ field: function }` with exactly
-   *  one key. Left out = every field with SUM. */
+   *  one key. Left out = the first seven fields with SUM (`mainWalletCost` and
+   *  `reservedWalletCost` are asked for by name, SE-728). */
   fields?: (SignalQueryField | Partial<Record<SignalQueryField, SignalQueryFunction>>)[];
   /** customerId / externalId, type, from / to (`YYYY-MM-DD`, UTC days) and any
    *  number of `"custom.<key>": "<value>"` equals filters (text only). */
