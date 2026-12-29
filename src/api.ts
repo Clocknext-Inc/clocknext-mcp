@@ -100,6 +100,13 @@ export class FeatureLockedError extends ForbiddenError {
 /** 403 `WORKSPACE_LOCKED` — the whole workspace is locked (an unpaid
  *  Clocknext bill); every API call is refused until it is paid. */
 export class WorkspaceLockedError extends ForbiddenError {}
+/** 403 `API_KEY_READ_ONLY` (SE-730) — the key is a read-only key (`cnk_ro_…`): it reads everything and changes
+ *  nothing, so every write is refused, signals included. Not retryable: use the organisation's full-access key. */
+export class ReadOnlyKeyError extends ForbiddenError {
+  constructor(message: string) {
+    super(message, { status: 403, code: "API_KEY_READ_ONLY" });
+  }
+}
 /** 404 — the resource doesn't exist (or belongs to another organisation). */
 export class NotFoundError extends ClocknextError {}
 /** 422 — valid request, but the account state doesn't allow it. */
@@ -134,7 +141,7 @@ function blockingItems(value: unknown): BlockingItem[] | undefined {
 }
 
 /** Pick the right error class for an HTTP status. */
-function errorFromResponse(
+export function errorFromResponse(
   status: number,
   message: string,
   retryAfterMs: number | undefined,
@@ -160,6 +167,9 @@ function errorFromResponse(
     }
     if (lock.code === "WORKSPACE_LOCKED") {
       return new WorkspaceLockedError(text, { status });
+    }
+    if (lock.code === "API_KEY_READ_ONLY") {
+      return new ReadOnlyKeyError(text);
     }
     return new ForbiddenError(text, { status });
   }

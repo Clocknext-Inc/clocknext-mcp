@@ -21190,6 +21190,11 @@ var FeatureLockedError = class extends ForbiddenError {
 };
 var WorkspaceLockedError = class extends ForbiddenError {
 };
+var ReadOnlyKeyError = class extends ForbiddenError {
+  constructor(message) {
+    super(message, { status: 403, code: "API_KEY_READ_ONLY" });
+  }
+};
 var NotFoundError = class extends ClocknextError {
 };
 var PlanError = class extends ClocknextError {
@@ -21230,6 +21235,9 @@ function errorFromResponse(status, message, retryAfterMs, lock = {}) {
     }
     if (lock.code === "WORKSPACE_LOCKED") {
       return new WorkspaceLockedError(text, { status });
+    }
+    if (lock.code === "API_KEY_READ_ONLY") {
+      return new ReadOnlyKeyError(text);
     }
     return new ForbiddenError(text, { status });
   }
@@ -21798,7 +21806,8 @@ function errMsg(err) {
     const list = err.usedBy ?? err.archivedEntitlements;
     const blocking = list ? ` [code: ${err.code}; ${err.usedBy ? "usedBy" : "archivedEntitlements"}: ${list.map((i) => `${i.type} "${i.name}" (${i.id})`).join(", ")}]` : "";
     const job = err.job ? ` [running job: ${err.job.id} (${err.job.status})]` : "";
-    return `Clocknext ${err.constructor.name}${err.status ? ` (${err.status})` : ""}: ${err.message}${feature}${blocking}${job}`;
+    const readOnly = err instanceof ReadOnlyKeyError ? " [read-only key: this call changes data, so a retry fails the same way. Use the organisation's full-access key to make changes.]" : "";
+    return `Clocknext ${err.constructor.name}${err.status ? ` (${err.status})` : ""}: ${err.message}${feature}${blocking}${job}${readOnly}`;
   }
   return err instanceof Error ? err.message : String(err);
 }
@@ -23968,7 +23977,8 @@ function registerWhoami(server, cnk) {
         "Identify the Clocknext organisation behind the configured API key, and whether it is a 'sandbox' (a disposable staging organisation) or the 'live' organisation.",
         "",
         "Rules:",
-        "- Call FIRST to confirm you are pointed at the intended workspace before recording any real usage."
+        "- Call FIRST to confirm you are pointed at the intended workspace before recording any real usage.",
+        "- The answer includes `apiKey.access`: `FULL_ACCESS` or `READ_ONLY`. A read-only key (`READ_ONLY`) reads everything but cannot change data: every tool that creates, updates, archives or deletes is refused with a 403 (ReadOnlyKeyError) and a retry fails the same way. When it is `READ_ONLY`, tell the user before offering any change, and ask for the organisation's full-access key."
       ].join("\n"),
       inputSchema: {},
       annotations: { readOnlyHint: true, openWorldHint: true }
