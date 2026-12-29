@@ -31,6 +31,11 @@ them). The plugin is the one‑command option, but Claude Code only.
 > A Clocknext API key is required for the tools: **Settings → API Keys** →
 > `cnk_…`. It is a server‑side secret — keep it in env/secret config, never in
 > client code or a repo.
+>
+> An organisation has one full-access key and up to 25 read-only keys (`cnk_ro_…`). With a
+> read-only key the read tools work and every tool that changes data is refused with a 403
+> (`ReadOnlyKeyError`): use the full-access key to make changes. `clocknext_whoami` shows which
+> kind of key is set.
 
 ---
 
@@ -243,7 +248,7 @@ No manual config, no env vars, nothing to build.
 
 | Tool | What it does |
 | --- | --- |
-| `clocknext_whoami` | Identify the org behind the key and whether it's **sandbox** or **live**. Call first. |
+| `clocknext_whoami` | Identify the org behind the key, whether it's **sandbox** or **live**, and whether the key is **full-access** or **read-only**. Call first. |
 | `clocknext_list_models` | List enabled models + USD prices per 1M tokens. Use a `modelId` in signals. |
 | `clocknext_add_model` | Enable a catalog model (autopriced); warns if it has no catalog price. |
 | `clocknext_get_customer_balances` | A customer's current wallet / credit / outcome / unit balances. |

@@ -1,4 +1,4 @@
-import { ClocknextError, FeatureLockedError } from "../api";
+import { ClocknextError, FeatureLockedError, ReadOnlyKeyError } from "../api";
 
 /** A successful tool result carrying a JSON payload as pretty text. */
 export function jsonResult(data: unknown) {
@@ -30,7 +30,13 @@ export function errMsg(err: unknown): string {
       : "";
     // A bulk retry refused because one still runs (SE-704) names that job, so the agent can read it.
     const job = err.job ? ` [running job: ${err.job.id} (${err.job.status})]` : "";
-    return `Clocknext ${err.constructor.name}${err.status ? ` (${err.status})` : ""}: ${err.message}${feature}${blocking}${job}`;
+    // A read-only key (SE-730) was refused a write: say that a retry fails the same way and which key to use, so the
+    // agent stops and tells the user instead of trying again.
+    const readOnly =
+      err instanceof ReadOnlyKeyError
+        ? " [read-only key: this call changes data, so a retry fails the same way. Use the organisation's full-access key to make changes.]"
+        : "";
+    return `Clocknext ${err.constructor.name}${err.status ? ` (${err.status})` : ""}: ${err.message}${feature}${blocking}${job}${readOnly}`;
   }
   return err instanceof Error ? err.message : String(err);
 }

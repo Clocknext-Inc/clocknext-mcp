@@ -21,7 +21,7 @@
  *      with no value is a reset" but that the state the rule has by default, with no value, is a reset; the `enabled`
  *      input says so; set still sends `enabled` as given.
  *   E6 The onboarding skill's credit and unit pages say the same, and keep no old "enabled: true with no value" line.
- *   E7 The version is 0.24.0 in package.json, server.json (both), .claude-plugin/plugin.json and src/index.ts, and the
+ *   E7 The version is 0.25.0 in package.json, server.json (both), .claude-plugin/plugin.json and src/index.ts, and the
  *      README still lists the rule tools.
  *   E8 dist/ is rebuilt: the committed bundle carries the new field and version (the plugin runs dist/ directly).
  *
@@ -201,21 +201,21 @@ async function main(): Promise<void> {
     check(`${page}.md says the default state with no value is a reset`, /by default[^.]*with no value[^.]*reset|reset[^.]*by default/i.test(md));
   }
 
-  console.log("E7 version 0.24.0 and the README");
+  console.log("E7 version 0.25.0 and the README");
   const pkg = JSON.parse(read("package.json")) as { version: string };
   const serverJson = JSON.parse(read("server.json")) as { version: string; packages?: { version?: string }[] };
   const plugin = JSON.parse(read(".claude-plugin/plugin.json")) as { version: string };
   const indexSrc = read("src/index.ts");
-  check("package.json", pkg.version === "0.24.0", pkg.version);
-  check("server.json (both)", serverJson.version === "0.24.0" && (serverJson.packages ?? []).length > 0 && (serverJson.packages ?? []).every((p) => p.version === "0.24.0"), JSON.stringify(serverJson));
-  check("plugin.json", plugin.version === "0.24.0", plugin.version);
-  check("src/index.ts", /version: "0\.24\.0"/.test(indexSrc));
+  check("package.json", pkg.version === "0.25.0", pkg.version);
+  check("server.json (both)", serverJson.version === "0.25.0" && (serverJson.packages ?? []).length > 0 && (serverJson.packages ?? []).every((p) => p.version === "0.25.0"), JSON.stringify(serverJson));
+  check("plugin.json", plugin.version === "0.25.0", plugin.version);
+  check("src/index.ts", /version: "0\.25\.0"/.test(indexSrc));
   check("README still lists the rule tools", /create_credit_rule/.test(read("README.md")) && /set_customer_unit_rule_override/.test(read("README.md")));
 
   console.log("E8 dist is rebuilt");
   check("dist/index.js exists", existsSync(new URL("../dist/index.js", import.meta.url)));
   const dist = existsSync(new URL("../dist/index.js", import.meta.url)) ? read("dist/index.js") : "";
-  check("dist/index.js has enableByDefault and 0.24.0", dist.includes("enableByDefault") && dist.includes('"0.24.0"'), "run npm run build");
+  check("dist/index.js has enableByDefault and 0.25.0", dist.includes("enableByDefault") && dist.includes('"0.25.0"'), "run npm run build");
 }
 
 main()

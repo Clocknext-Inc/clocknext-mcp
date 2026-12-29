@@ -12,6 +12,7 @@ export function registerWhoami(server: McpServer, cnk: ClocknextApi): void {
         "",
         "Rules:",
         "- Call FIRST to confirm you are pointed at the intended workspace before recording any real usage.",
+        "- The answer includes `apiKey.access`: `FULL_ACCESS` or `READ_ONLY`. A read-only key (`READ_ONLY`) reads everything but cannot change data: every tool that creates, updates, archives or deletes is refused with a 403 (ReadOnlyKeyError) and a retry fails the same way. When it is `READ_ONLY`, tell the user before offering any change, and ask for the organisation's full-access key.",
       ].join("\n"),
       inputSchema: {},
       annotations: { readOnlyHint: true, openWorldHint: true },
