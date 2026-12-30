@@ -14,7 +14,7 @@ wallet-funded metering (below).
 signals.wallet({ customerId, model, tokens: { input, output, cache }, tools })  // SDK; tools optional
 // or POST /api/v1/signal/wallet  { customerId, usage: { model, inputTokens, outputTokens, cacheTokens, tools } }  (REST)
 ```
-    walletDebit = providedCost = (inputTokens·inputPrice + outputTokens·outputPrice + cacheTokens·cachePrice) / 1e6 + toolCost
+    walletDebit = providedCost = (inputTokens·inputPrice + outputTokens·outputPrice + cacheTokens·cachePrice + cacheWriteTokens·cacheWritePrice + cacheWriteLongTokens·cacheWriteLongPrice) / 1e6 + toolCost
 
 No `agentKey` (it's not a named entitlement), no margin. Example: input 1,000 + output 500 tokens
 at input `$3`/M, output `$15`/M → `(1,000·3 + 500·15)/1e6 = $0.0105` off the balance.

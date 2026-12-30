@@ -48,7 +48,7 @@ agentKey rule below). One line each:
 ```ts
 // These keys are placeholders only. Replace them only with the exact entitlement keys
 // selected by the user in the mapping state; never copy or invent them.
-type TokenCounts = { input: number; output: number; cache?: number };
+type TokenCounts = { input: number; output: number; cache?: number; cacheWrite?: number; cacheWriteLong?: number };
 export const meterChat  = (customerId: string, model: string, t: TokenCounts, agentKey: string, idempotencyKey: string) => clocknext()?.signals.credit({ customerId, model, agentKey, tokens: t, idempotencyKey });
 export const meterStep  = (customerId: string, model: string, t: TokenCounts, runId: string, agentKey: string, idempotencyKey: string, complete = false) => clocknext()?.signals.outcome({ customerId, model, agentKey, tokens: t, runId, complete, idempotencyKey }); // outcome = the STEP key; runId groups one run; complete:true on the LAST step bills it
 export const meterWallet= (customerId: string, model: string, t: TokenCounts, idempotencyKey: string) => clocknext()?.signals.wallet({ customerId, model, tokens: t, idempotencyKey }); // USD at cost, no margin
@@ -58,6 +58,14 @@ export const meterSeat  = async (customerId: string, agentKey: string) => {
 ```
 
 Call them on the **server**, at the billable boundary, **after** the work succeeds.
+**Cache writes.** Send each token once: `cacheWrite` is the tokens written to the prompt cache for the
+short time, `cacheWriteLong` those written for the long time (1 hour at Anthropic, 12 hours at OpenAI).
+They have their own prices (`cacheWritePrice`, `cacheWriteLongPrice` in `clocknext_list_models`; a model
+with no long price charges its cache-write price). For Claude, read `usage.cache_creation`:
+`ephemeral_5m_input_tokens` → `cacheWrite`, `ephemeral_1h_input_tokens` → `cacheWriteLong`. Never send
+`cache_creation_input_tokens` together with `cacheWriteLong`: it is the total of both. In REST the fields
+are `usage.cacheWriteTokens` and `usage.cacheWriteLongTokens`.
+
 When a call used provider tools (OpenAI web search, file search, containers; Claude web search,
 code execution), add `tools: { "<key>": quantity }` beside `tokens` on the credit, outcome or
 wallet signal. A key the model has no price for (a typo such as `websearch` too) holds the whole
