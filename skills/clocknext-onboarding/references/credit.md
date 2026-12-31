@@ -55,7 +55,7 @@ Then:
 **Draw-down per call** — margin cancels cleanly, so a call always costs the same money whether
 you think in credits or dollars:
 
-    providedCost = (inputTokens·inputPrice + outputTokens·outputPrice + cacheTokens·cachePrice) / 1e6 + toolCost   // real cost; toolCost = Σ tools quantity × tool price
+    providedCost = (inputTokens·inputPrice + outputTokens·outputPrice + cacheTokens·cachePrice + cacheWriteTokens·cacheWritePrice + cacheWriteLongTokens·cacheWriteLongPrice) / 1e6 + toolCost   // real cost; toolCost = Σ tools quantity × tool price
     creditsUsed  = providedCost / basePrice
     customerCost = creditsUsed × pricePerCredit  =  providedCost × (1 + marginPercent/100)
 

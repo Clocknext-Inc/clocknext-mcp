@@ -264,6 +264,9 @@ export interface Model {
   cachePrice: number;
   /** Per-1M-token cache-WRITE price, or null when the model has none. */
   cacheWritePrice?: number | null;
+  /** Per-1M-token price of long cache writes (1 hour at Anthropic, 12 hours at OpenAI; SE-735), or
+   *  null when the model has none: those tokens then cost `cacheWritePrice`. */
+  cacheWriteLongPrice?: number | null;
   [key: string]: unknown;
 }
 

@@ -20,7 +20,7 @@
  *   K7 The onboarding skill's environment step (S1) says what to do with a read-only key: report it, start no step
  *      that changes data, ask for the full-access key.
  *   K8 The README and CLAUDE.md say it. No text we ship uses the word "dashboard" for it.
- *   K9 The version is 0.26.0 in package.json, server.json (both), .claude-plugin/plugin.json and src/index.ts.
+ *   K9 The version is 0.27.0 in package.json, server.json (both), .claude-plugin/plugin.json and src/index.ts.
  *   K10 dist/ is rebuilt: the committed bundle carries the error class and the version (the plugin runs dist/ directly).
  *
  * Needs no server: it registers the tools on a stand-in server, stubs `fetch`, and reads back the requests they send.
@@ -158,20 +158,20 @@ async function main(): Promise<void> {
   check("the new text does not use the banned word", !/dashboard/i.test(newText), "dashboard");
   check("no customer or team is named", !/facilio/i.test(shipped));
 
-  console.log("K9 version 0.26.0");
+  console.log("K9 version 0.27.0");
   const pkg = JSON.parse(read("package.json"));
   const serverJson = JSON.parse(read("server.json"));
   const plugin = JSON.parse(read(".claude-plugin/plugin.json"));
   const pkgLock = JSON.parse(read("package-lock.json"));
-  check("package.json", pkg.version === "0.26.0", pkg.version);
-  check("package-lock.json", pkgLock.version === "0.26.0" && pkgLock.packages[""].version === "0.26.0", pkgLock.version);
-  check("server.json (both)", serverJson.version === "0.26.0" && (serverJson.packages ?? []).length > 0 && (serverJson.packages ?? []).every((x: { version?: string }) => x.version === "0.26.0"), JSON.stringify(serverJson.packages));
-  check(".claude-plugin/plugin.json", plugin.version === "0.26.0", plugin.version);
-  check("src/index.ts", /version: "0\.26\.0"/.test(read("src/index.ts")));
+  check("package.json", pkg.version === "0.27.0", pkg.version);
+  check("package-lock.json", pkgLock.version === "0.27.0" && pkgLock.packages[""].version === "0.27.0", pkgLock.version);
+  check("server.json (both)", serverJson.version === "0.27.0" && (serverJson.packages ?? []).length > 0 && (serverJson.packages ?? []).every((x: { version?: string }) => x.version === "0.27.0"), JSON.stringify(serverJson.packages));
+  check(".claude-plugin/plugin.json", plugin.version === "0.27.0", plugin.version);
+  check("src/index.ts", /version: "0\.27\.0"/.test(read("src/index.ts")));
 
   console.log("K10 dist is rebuilt");
   const dist = existsSync(new URL("../dist/index.js", import.meta.url)) ? read("dist/index.js") : "";
-  check("dist/index.js has ReadOnlyKeyError, the code and 0.26.0", dist.includes("ReadOnlyKeyError") && dist.includes("API_KEY_READ_ONLY") && dist.includes('"0.26.0"'), "run npm run build");
+  check("dist/index.js has ReadOnlyKeyError, the code and 0.27.0", dist.includes("ReadOnlyKeyError") && dist.includes("API_KEY_READ_ONLY") && dist.includes('"0.27.0"'), "run npm run build");
 
   console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILED`);
   process.exit(failures === 0 ? 0 : 1);

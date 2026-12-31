@@ -17,7 +17,7 @@
  *   W5 The descriptions (the tool's and `fields`') name both fields and say what they are: the money a
  *      wallet paid, Main and Reserved, that they are asked for by name (not in the default fields), that
  *      they can add up to less than customerCost, and that AVG / MIN / MAX count only the signals that took from that wallet.
- *   W6 The version is 0.26.0 in package.json, server.json (both), src/index.ts and .claude-plugin/plugin.json,
+ *   W6 The version is 0.27.0 in package.json, server.json (both), src/index.ts and .claude-plugin/plugin.json,
  *      and the built dist/index.js has the fields and the version.
  *
  * Needs no server: it registers the tools on a stand-in server, stubs `fetch`, and reads back the requests
@@ -166,20 +166,20 @@ async function main(): Promise<void> {
   check("`fields` says the default leaves them out", /Left out:/.test(fieldsDescription) && /not mainWalletCost/.test(fieldsDescription), fieldsDescription);
   check("`fields` lists the fields", fieldsDescription.includes("Fields: signals, providerCost, customerCost, creditsUsed, unitsUsed, outcomesUsed, compositesUsed, mainWalletCost, reservedWalletCost."), fieldsDescription);
 
-  console.log("W6 version 0.26.0");
+  console.log("W6 version 0.27.0");
   const pkg = JSON.parse(readFileSync("package.json", "utf8"));
   const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
   const serverJson = JSON.parse(readFileSync("server.json", "utf8"));
   const plugin = JSON.parse(readFileSync(".claude-plugin/plugin.json", "utf8"));
   const index = readFileSync("src/index.ts", "utf8");
   const dist = readFileSync("dist/index.js", "utf8");
-  check("package.json", pkg.version === "0.26.0", pkg.version);
-  check("package-lock.json (both)", lock.version === "0.26.0" && lock.packages[""].version === "0.26.0", `${lock.version} ${lock.packages[""].version}`);
-  check("server.json version", serverJson.version === "0.26.0", serverJson.version);
-  check("server.json package version", (serverJson.packages ?? []).length > 0 && (serverJson.packages ?? []).every((p: { version?: string }) => p.version === "0.26.0"), JSON.stringify(serverJson.packages));
-  check(".claude-plugin/plugin.json", plugin.version === "0.26.0", plugin.version);
-  check("src/index.ts McpServer version", /version: "0\.26\.0"/.test(index), "");
-  check("dist/index.js has the version", /version: "0\.26\.0"/.test(dist), "");
+  check("package.json", pkg.version === "0.27.0", pkg.version);
+  check("package-lock.json (both)", lock.version === "0.27.0" && lock.packages[""].version === "0.27.0", `${lock.version} ${lock.packages[""].version}`);
+  check("server.json version", serverJson.version === "0.27.0", serverJson.version);
+  check("server.json package version", (serverJson.packages ?? []).length > 0 && (serverJson.packages ?? []).every((p: { version?: string }) => p.version === "0.27.0"), JSON.stringify(serverJson.packages));
+  check(".claude-plugin/plugin.json", plugin.version === "0.27.0", plugin.version);
+  check("src/index.ts McpServer version", /version: "0\.27\.0"/.test(index), "");
+  check("dist/index.js has the version", /version: "0\.27\.0"/.test(dist), "");
   check("dist/index.js has both fields", dist.includes("mainWalletCost") && dist.includes("reservedWalletCost"), "");
 
   console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILED`);
