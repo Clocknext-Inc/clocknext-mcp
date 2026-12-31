@@ -84,7 +84,7 @@ signals.credit({ customerId, model, agentKey, tokens: { input, output, cache }, 
 search, containers…; Claude web search, code execution…), send them as
 `tools: { "<key>": quantity }` (SDK) / `usage.tools` (REST). Each key costs quantity × the
 model's tool price (USD per 1 unit), added to `providedCost`, so it draws credits and a credit
-rule on `providedCost` sees it. OpenAI and Claude models have tool prices today, with an Automatic or a Manual price. A key the model has no price for (an unknown
+rule on `providedCost` sees it. OpenAI, Claude and OpenRouter models have tool prices today, with an Automatic or a Manual price. A key the model has no price for (an unknown
 key too: a typo such as `websearch`, or another provider's key)
 holds the **whole signal** `PENDING` with `error.type: "user_error"`, tokens included, and nothing is
 charged until it is retried. Its `error.message` names the model and the tool, and
@@ -92,7 +92,7 @@ lists the model's tool keys: `Model "…" has no price for the tool "…". Its t
 A tool key has 1 to 64 characters, and only letters `A`–`Z` and `a`–`z`, digits, `_`, `-` and
 `.`. Any other key is a `400` (an emoji, a non-Latin letter or a space, for example), and the
 signal is not taken.
-Keys, units and prices: the help docs' quickstart, "Tools a call used". The Claude keys and the code execution rule:
+Keys, units and prices: the help docs' quickstart, "Tools a call used". The Claude and OpenRouter keys, and the code execution rule:
 [`code-metering.md`](code-metering.md).
 
 A signal whose amount is more than a balance can hold (for example a large tool cost on a credit

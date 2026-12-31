@@ -67,7 +67,7 @@ with no long price charges its cache-write price). For Claude, read `usage.cache
 are `usage.cacheWriteTokens` and `usage.cacheWriteLongTokens`.
 
 When a call used provider tools (OpenAI web search, file search, containers; Claude web search,
-code execution), add `tools: { "<key>": quantity }` beside `tokens` on the credit, outcome or
+code execution; OpenRouter web search, web fetch, shell), add `tools: { "<key>": quantity }` beside `tokens` on the credit, outcome or
 wallet signal. A key the model has no price for (a typo such as `websearch` too) holds the whole
 signal `PENDING` with `error.type: "user_error"`, and its `error.message` names the model and the
 tool and lists the model's tool keys: see
@@ -108,6 +108,37 @@ Claude API; Bedrock and Vertex are other providers, with no tool prices), has 4 
 Example, for a request with an older web search tool (before `_20260209`), so code execution is
 billed: `tools: { web_search: 2, code_execution: 5 }` on `claude-opus-5-5` adds $0.02 +
 $0.004166665 to the token cost.
+
+**OpenRouter tool keys.** Models of the provider OpenRouter (such as `openai/gpt-5.6-luna`), with an
+Automatic or a Manual price, have these keys, USD per 1 unit. OpenRouter prices a search or a fetch
+by its engine, so send the key of the engine that ran:
+
+| Key | 1 unit | USD | What to send |
+|---|---|---|---|
+| `web_search` | 1 call | the model's price | Native engine: `usage.server_tool_use_details.web_search_requests` |
+| `web_search_parallel` | 1 call | 0.005 | Searches with Parallel, Basic or Advanced |
+| `web_search_parallel_turbo` | 1 call | 0.001 | Searches with Parallel, Turbo or Fast |
+| `web_search_exa` | 1 call | 0.007 | Searches with Exa, Instant, Fast or Auto |
+| `web_search_exa_deep` | 1 call | 0.012 | Searches with Exa, Deep Lite or Deep |
+| `web_search_exa_deep_reasoning` | 1 call | 0.015 | Searches with Exa, Deep Reasoning |
+| `web_search_perplexity` | 1 call | 0.005 | Searches with Perplexity |
+| `web_fetch` | 1 call | 0 (free) | Fetches with the OpenRouter engine |
+| `web_fetch_exa` | 1 call | 0.001 | Fetches with Exa |
+| `web_fetch_parallel` | 1 call | 0.001 | Fetches with Parallel |
+| `web_fetch_firecrawl` | 1 call | 0.0025 | Fetches with Firecrawl |
+| `shell` | 1 minute | 0.006 | OpenRouter sandbox: the billed minutes, decimals allowed |
+| `bash` | 1 minute | 0.006 | OpenRouter sandbox: the billed minutes, decimals allowed |
+
+- `web_search` is a price of the model: 0.01 on OpenAI and Claude models, 0.014 on Gemini 3 models.
+  A model that OpenRouter publishes no search price for has no `web_search` key. Read it in
+  `clocknext_list_models`.
+- One model can use 2 engines: `tools: { web_search: 2, web_search_parallel: 3 }` on
+  `openai/gpt-5.6-luna` adds $0.02 + $0.015 to the token cost.
+- Exa and Parallel include 10 results in a search. OpenRouter charges $0.001 for each result over
+  10, and the tool price does not include that charge.
+- `shell` and `bash` cost $0.0001 per second. OpenRouter bills at least 30 seconds for a new or
+  sleeping container: send at least 0.5 then.
+- Not keys: Firecrawl search, PDF OCR, image generation, Fusion, Advisor and Subagent.
 
 ### 2b. If a composite is in play — tag every signal, then CLOSE it
 A composite bills per completed occurrence, so tagging alone charges nothing. Pass the same
